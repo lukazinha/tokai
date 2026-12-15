@@ -1,0 +1,2159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="tokaí: vincule uma foto, como a de uma tatuagem, a um áudio. Depois escaneie a imagem para ouvir o áudio de novo." />
+<meta name="theme-color" content="#14110e" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%2314110e%27%2F%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23ffa62b%27%20stroke-width%3D%273.4%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M11%2026Q7.5%2032%2011%2038%27%2F%3E%3Cpath%20d%3D%27M7%2022.5Q1.8%2032%207%2041.5%27%2F%3E%3Cpath%20d%3D%27M53%2026Q56.5%2032%2053%2038%27%2F%3E%3Cpath%20d%3D%27M57%2022.5Q62.2%2032%2057%2041.5%27%2F%3E%3C%2Fg%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%279%27%20fill%3D%27none%27%20stroke%3D%27%23ffa62b%27%20stroke-width%3D%275%27%2F%3E%3Cpath%20d%3D%27M28.5%2025v14L41%2032z%27%20fill%3D%27%23ffa62b%27%20stroke%3D%27%23ffa62b%27%20stroke-width%3D%273%27%20stroke-linejoin%3D%27round%27%2F%3E%3C%2Fsvg%3E" />
+<title>tokaí</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#14110e; --panel:#1e1a16; --panel2:#2a241d;
+    --ink:#f8f2e9; --muted:#cfc0ae; --faint:#a89784;
+    --line:#3a322a; --accent:#ffb454; --accent2:#ff7a59;
+    --accent-ink:#2a1602; --ok:#7ee2a8; --warn:#ffd166; --danger:#ff8f8f;
+    --radius:20px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:16.5px; line-height:1.5;
+    padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  h1,h2,h3{font-family:"Sora",system-ui,sans-serif; line-height:1.15; margin:0}
+  p{margin:0}
+  img{max-width:100%}
+  button,input{font:inherit}
+  button{cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent}
+  [hidden]{display:none !important}
+  :focus-visible{outline:3px solid var(--accent); outline-offset:3px; border-radius:8px}
+  .wrap{width:min(680px,100% - 32px); margin-inline:auto}
+  .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+  .sr-file{position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; pointer-events:none}
+
+  /* ---------- topo ---------- */
+  .top{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:20px 0 4px}
+  .brand{display:flex; align-items:center; gap:11px; min-width:0}
+  .brand-logo{width:44px; height:44px; flex:0 0 auto; display:block}
+  .brand-name{font-family:"Sora",sans-serif; font-weight:800; font-size:1.45rem; letter-spacing:-.01em; line-height:1.05}
+  .brand-name em{font-style:normal; color:#ffa62b}
+  .footer-brand{display:flex; align-items:center; justify-content:center; gap:9px; margin-bottom:6px}
+  .footer-brand .brand-logo{width:32px; height:32px}
+  .footer-brand .brand-name{font-size:1.15rem; color:var(--ink)}
+  .footer-slogan{margin-bottom:14px}
+  .btn-ajustes{background:transparent; border:1px solid var(--line); color:var(--muted);
+    border-radius:999px; min-height:44px; padding:8px 16px; font-weight:700; font-size:.94rem;
+    display:inline-flex; align-items:center; gap:7px}
+  .btn-ajustes:active{border-color:var(--accent); color:var(--ink)}
+
+  .boot-warning{margin-top:16px; background:#35270f; border:1.5px solid var(--warn); color:#ffe9bd;
+    border-radius:16px; padding:14px 16px; font-size:.97rem}
+  .boot-warning b{color:#fff; display:block; margin-bottom:3px}
+
+  /* ---------- páginas ---------- */
+  .page{padding-top:18px}
+  .page h1{font-size:clamp(1.9rem,7.5vw,2.6rem); font-weight:800; letter-spacing:-.02em}
+  .page .lede{color:var(--muted); margin-top:8px; font-size:1.05rem; max-width:46ch}
+
+  /* ---------- o que é o tokaí (texto simples) ---------- */
+  .about{margin-top:20px; background:var(--panel); border:1px solid var(--line);
+    border-radius:var(--radius); padding:20px}
+  .about h2{font-size:1.25rem; font-weight:800; margin-bottom:10px}
+  .about h2 em{font-style:normal; color:#ffa62b}
+  .about p{color:var(--muted); font-size:1.02rem}
+  .about p + p{margin-top:10px}
+  .about p strong{color:var(--ink)}
+
+  /* ---------- botões ---------- */
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:56px;
+    padding:13px 22px; border-radius:999px; border:1px solid transparent; font-weight:800;
+    text-decoration:none; transition:transform .15s ease, border-color .15s ease, background .15s ease}
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:var(--accent-ink)}
+  .btn-soft{background:var(--panel2); color:var(--ink); border-color:var(--line)}
+  .btn-ghost{background:transparent; color:var(--ink); border-color:var(--line)}
+  .btn-danger{background:transparent; color:var(--danger); border-color:#5a3238}
+  .btn-danger.armed{background:#5a232b; color:#fff; border-color:#5a232b}
+  .btn[disabled]{opacity:.5; cursor:not-allowed; transform:none}
+  .btn-sm{min-height:48px; padding:10px 18px; font-size:.96rem}
+  .btn-block{width:100%}
+  .btn svg{flex:0 0 auto}
+  .btn-row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  @media(max-width:380px){.btn-row{grid-template-columns:1fr}}
+
+  /* ---------- cadastro em passos ---------- */
+  .step{display:grid; grid-template-columns:38px 1fr; gap:14px; padding:22px 0; border-bottom:1px solid var(--line)}
+  .step:last-of-type{border-bottom:0}
+  .step .n{width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+    background:var(--accent); color:var(--accent-ink); font-weight:800; font-size:1.05rem; margin-top:2px}
+  .step.done .n{background:var(--ok); color:#0d2416}
+  .step h2{font-size:1.22rem; font-weight:700; margin-bottom:4px}
+  .step .hint{color:var(--faint); font-size:.93rem; margin-top:8px}
+  .step .btn-row{margin-top:12px}
+  input[type="text"]{width:100%; min-height:56px; padding:13px 16px; border-radius:14px; margin-top:10px;
+    border:1px solid var(--line); background:var(--panel); color:var(--ink)}
+  input[type="text"]::placeholder{color:var(--faint)}
+  .preview{margin-top:14px; display:none}
+  .preview.show{display:block}
+  .preview-photo{display:flex; gap:14px; align-items:center}
+  .preview-photo img{width:92px; height:92px; object-fit:cover; border-radius:14px; border:1px solid var(--line)}
+  .ready{color:var(--ok); font-weight:800}
+  .file-name{color:var(--muted); font-size:.93rem; word-break:break-word}
+  audio{width:100%; margin-top:10px}
+  .rec-dot{width:11px; height:11px; border-radius:50%; background:#ff5d5d; display:none; flex:0 0 auto}
+  .recording .rec-dot{display:inline-block; animation:pulse 1.1s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.25}}
+  .rec-time{font-variant-numeric:tabular-nums; color:var(--muted); font-weight:700}
+  .form-msg{display:none; border-radius:14px; padding:13px 16px; margin:18px 0 4px; font-weight:700}
+  .form-msg.show{display:block}
+  .form-msg.error{background:#3d1d24; border:1px solid #6e3340; color:#ffd7d7}
+  .form-msg.success{background:#17301f; border:1px solid #2c5c3a; color:#d3f4de}
+  .save-wrap{margin-top:18px}
+  .consent{display:flex; gap:13px; align-items:flex-start; margin-top:22px; padding:16px;
+    background:var(--panel); border:1px solid var(--line); border-radius:16px; cursor:pointer}
+  .consent input{width:26px; height:26px; flex:0 0 auto; margin:1px 0 0; accent-color:var(--accent); cursor:pointer}
+  .consent span{font-weight:700}
+  .consent small{display:block; color:var(--faint); font-weight:600; margin-top:3px}
+  .consent.missing{border-color:var(--danger)}
+  .consent:has(input:checked){border-color:var(--accent)}
+  .save-hint{color:var(--faint); font-size:.93rem; text-align:center; margin-top:10px; font-weight:600}
+  .save-hint.ready{color:var(--ok)}
+
+  /* ---------- lista de salvos ---------- */
+  .saved{margin-top:38px}
+  .saved h2{font-size:1.3rem; font-weight:800}
+  .saved .sub{color:var(--faint); font-size:.93rem; margin-top:4px}
+  .saved-list{list-style:none; margin:16px 0 0; padding:0; display:grid; gap:10px}
+  .saved-item{display:flex; gap:14px; align-items:center; background:var(--panel);
+    border:1px solid var(--line); border-radius:var(--radius); padding:12px}
+  .saved-item img{width:64px; height:64px; border-radius:12px; object-fit:cover; flex:0 0 auto; background:#0d0b08}
+  .saved-info{flex:1; min-width:0}
+  .saved-info h3{font-size:1.05rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .saved-info p{color:var(--faint); font-size:.88rem}
+  .saved-actions{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end}
+  @media(max-width:480px){
+    .saved-item{flex-wrap:wrap}
+    .saved-actions{width:100%}
+    .saved-actions .btn{flex:1}
+  }
+  .saved-empty{margin-top:16px; border:1.5px dashed #4d4033; border-radius:var(--radius);
+    padding:22px; text-align:center; color:var(--muted)}
+
+  /* ---------- escanear ---------- */
+  .sound-box{margin-top:20px}
+  .sound-hint{color:var(--faint); font-size:.93rem; text-align:center; margin-top:9px}
+  .sound-hint.on{color:var(--ok); font-weight:700}
+  .viewfinder{position:relative; border-radius:var(--radius); overflow:hidden; background:#0d0b08;
+    border:1px solid var(--line); aspect-ratio:4/4.6; max-height:520px; width:100%; margin-top:20px}
+  .viewfinder video,.viewfinder img.scan-shot{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none}
+  .viewfinder.live video{display:block}
+  .viewfinder.shot img.scan-shot{display:block}
+  .vf-empty{position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:26px; color:var(--muted)}
+  .viewfinder.live .vf-empty,.viewfinder.shot .vf-empty{display:none}
+  .vf-empty svg{margin:0 auto 12px; color:var(--faint)}
+  .frame{position:absolute; inset:9%; pointer-events:none; display:none}
+  .viewfinder.live .frame{display:block}
+  .frame i{position:absolute; width:34px; height:34px; border:3px solid var(--accent)}
+  .frame i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-radius:14px 0 0 0}
+  .frame i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-radius:0 14px 0 0}
+  .frame i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-radius:0 0 0 14px}
+  .frame i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-radius:0 0 14px 0}
+  .scanline{position:absolute; left:9%; right:9%; height:2px; background:var(--accent);
+    box-shadow:0 0 18px 3px rgba(255,180,84,.55); top:12%; display:none; pointer-events:none}
+  .viewfinder.live .scanline{display:block; animation:sweep 2.6s ease-in-out infinite alternate}
+  @keyframes sweep{from{top:12%}to{top:86%}}
+  .scan-actions{display:grid; gap:10px; margin-top:14px}
+  .cam-hint{color:var(--warn); font-size:.93rem; text-align:center; font-weight:600}
+  .scan-status{margin-top:18px; background:var(--panel); border:1px solid var(--line);
+    border-radius:var(--radius); padding:16px 18px}
+  .scan-status .big{font-family:"Sora",sans-serif; font-weight:800; font-size:1.2rem}
+  .scan-status p{color:var(--muted); margin-top:4px}
+  .meter{height:12px; border-radius:999px; background:#33291d; overflow:hidden; margin-top:14px}
+  .meter i{display:block; height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg,var(--accent2),var(--accent)); transition:width .35s ease}
+  .meter-label{display:flex; justify-content:space-between; color:var(--faint); font-size:.88rem; margin-top:7px; font-weight:700}
+  .rank{list-style:none; margin:14px 0 0; padding:0; display:grid; gap:8px}
+  .rank li{display:flex; align-items:center; gap:12px; background:var(--panel);
+    border:1px solid var(--line); border-radius:14px; padding:9px 12px}
+  .rank img{width:44px; height:44px; border-radius:10px; object-fit:cover; flex:0 0 auto}
+  .rank .rname{font-weight:800; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .rank .rpct{font-weight:800; color:var(--accent); font-variant-numeric:tabular-nums}
+  .rank li.best{border-color:var(--accent)}
+  .scan-empty{margin-top:24px; border:1.5px dashed #4d4033; border-radius:var(--radius);
+    padding:30px 22px; text-align:center; color:var(--muted)}
+  .scan-empty h2{color:var(--ink); font-size:1.3rem; margin-bottom:8px}
+  .scan-empty .btn{margin-top:18px}
+
+  /* ---------- tocando agora ---------- */
+  .now{display:none; margin-top:18px; border:1.5px solid var(--accent); border-radius:var(--radius);
+    background:var(--panel); padding:18px}
+  .now.show{display:block}
+  .now-row{display:flex; gap:16px; align-items:center}
+  .now img{width:72px; height:72px; border-radius:14px; object-fit:cover; flex:0 0 auto}
+  .now .np-kicker{color:var(--accent); font-weight:800; font-size:.82rem; text-transform:uppercase; letter-spacing:.06em}
+  .now h3{font-size:1.3rem; margin:2px 0}
+  .now p{color:var(--muted); font-size:.95rem}
+  .now .btn-row{margin-top:14px}
+  .eq{display:inline-flex; gap:3px; align-items:flex-end; height:16px; margin-left:8px; vertical-align:-2px}
+  .eq i{width:4px; background:var(--accent); border-radius:2px; height:6px}
+  .now.playing .eq i{animation:eq .7s ease-in-out infinite alternate}
+  .now.playing .eq i:nth-child(2){animation-delay:.18s}
+  .now.playing .eq i:nth-child(3){animation-delay:.36s}
+  .now.playing .eq i:nth-child(4){animation-delay:.1s}
+  @keyframes eq{from{height:5px}to{height:16px}}
+
+  /* ---------- ajustes ---------- */
+  .sheet-backdrop{position:fixed; inset:0; z-index:40; background:rgba(8,6,4,.68);
+    display:grid; align-items:end; justify-items:center}
+  @media(min-width:700px){.sheet-backdrop{align-items:center}}
+  .sheet{background:var(--panel); border:1px solid var(--line); width:min(560px,100%);
+    border-radius:24px 24px 0 0; padding:22px 22px calc(22px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    max-height:88dvh; overflow:auto}
+  @media(min-width:700px){.sheet{border-radius:24px}}
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .sheet h2{font-size:1.35rem; font-weight:800}
+  .sheet .close{background:var(--panel2); border:1px solid var(--line); color:var(--ink);
+    width:46px; height:46px; border-radius:50%; font-size:1.25rem; line-height:1}
+  .sheet section{padding:20px 0; border-bottom:1px solid var(--line)}
+  .sheet section:last-of-type{border-bottom:0}
+  .sheet h3{font-size:1.05rem; margin-bottom:6px}
+  .sheet p{color:var(--muted); font-size:.95rem}
+  .threshold label{display:flex; justify-content:space-between; font-weight:800; margin-bottom:6px}
+  .threshold output{color:var(--accent); font-variant-numeric:tabular-nums}
+  input[type="range"]{width:100%; min-height:48px; accent-color:var(--accent); cursor:pointer}
+
+  /* ---------- navegação de baixo ---------- */
+  .tabs{position:fixed; left:0; right:0; bottom:0; z-index:30;
+    background:rgba(20,17,14,.94); backdrop-filter:blur(14px); border-top:1px solid var(--line);
+    padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  .tabs-inner{width:min(680px,100%); margin-inline:auto; display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .tab{min-height:62px; border-radius:18px; border:1.5px solid var(--line); background:var(--panel);
+    color:var(--muted); font-weight:800; font-size:1.08rem;
+    display:flex; align-items:center; justify-content:center; gap:10px}
+  .tab .tab-n{width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
+    background:var(--panel2); color:var(--muted); font-size:.92rem; flex:0 0 auto}
+  .tab[aria-selected="true"]{background:linear-gradient(135deg,var(--accent),var(--accent2));
+    border-color:transparent; color:var(--accent-ink)}
+  .tab[aria-selected="true"] .tab-n{background:rgba(42,22,2,.18); color:var(--accent-ink)}
+  .tab:active{transform:scale(.98)}
+
+  /* ---------- privacidade e termos ---------- */
+  .legal{max-width:62ch}
+  .legal .updated{color:var(--faint); font-size:.92rem; margin-top:10px; font-weight:700}
+  .legal h2{font-size:1.18rem; font-weight:800; margin:30px 0 8px}
+  .legal p,.legal li{color:var(--muted)}
+  .legal p + p{margin-top:10px}
+  .legal ul{margin:8px 0 0; padding-left:22px; display:grid; gap:7px}
+  .legal strong{color:var(--ink)}
+  .legal .contact-card{margin-top:12px; padding:16px 18px; border:1px solid var(--line);
+    border-radius:16px; background:var(--panel); overflow-wrap:anywhere}
+  .legal .contact-card p + p{margin-top:6px}
+  .legal a,.footer-legal a{color:var(--accent); font-weight:800; text-decoration:none;
+    text-underline-offset:3px}
+  .legal a:active,.footer-legal a:active{text-decoration:underline}
+  .legal-back{margin-bottom:20px}
+  .footer-legal{margin-top:44px; padding-top:22px; border-top:1px solid var(--line);
+    text-align:center; color:var(--faint); font-size:.94rem; overflow-wrap:anywhere}
+  .footer-legal nav{display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px}
+  .footer-legal button{background:transparent; border:0; color:var(--muted); font-weight:800;
+    min-height:48px; padding:10px 14px; border-radius:999px}
+  .footer-legal button:active{color:var(--accent)}
+  .ajustes-links{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px}
+  @media(max-width:380px){.ajustes-links{grid-template-columns:1fr}}
+  .ajustes-lib{list-style:none; margin:14px 0 0; padding:0; display:grid; gap:8px}
+  .ajustes-lib li{display:flex; align-items:center; gap:12px; background:var(--panel2);
+    border:1px solid var(--line); border-radius:14px; padding:8px 8px 8px 14px}
+  .ajustes-lib .aname{flex:1; min-width:0; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .ajustes-empty{color:var(--faint); font-size:.93rem; margin-top:10px}
+
+  /* ---------- boas-vindas / aceite inicial ---------- */
+  body.gate-pending{overflow:hidden}
+  body.gate-pending .tabs,body.gate-pending .btn-ajustes{display:none}
+  .gate{position:fixed; inset:0; z-index:80; display:grid; place-items:center;
+    padding:16px; background:rgba(10,8,6,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(.92); backdrop-filter:blur(16px) saturate(.92);
+    animation:scrim-in .25s ease}
+  .gate-card{width:min(560px,100%); max-height:calc(100dvh - 32px); overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:26px;
+    padding:26px 24px calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .gate-logo{width:84px; height:84px; display:block; margin-bottom:16px}
+  .gate-slogan{color:#ffa62b; font-weight:800; margin-top:6px}
+  .gate h1{font-family:"Sora",system-ui,sans-serif; font-size:clamp(1.55rem,6vw,2rem);
+    font-weight:800; letter-spacing:-.02em; line-height:1.15}
+  .gate .lede{color:var(--muted); margin-top:8px}
+  .gate-points{list-style:none; margin:18px 0 0; padding:0; display:grid; gap:11px}
+  .gate-points li{display:flex; gap:10px; color:var(--muted)}
+  .gate-points li::before{content:"✓"; color:var(--accent); font-weight:800; flex:0 0 auto}
+  .gate-points strong{color:var(--ink)}
+  .gate-read{display:grid; gap:10px; margin-top:20px}
+  .gate-read button{display:flex; justify-content:space-between; align-items:center; gap:12px;
+    width:100%; min-height:56px; padding:12px 16px; border-radius:16px; text-align:left;
+    background:var(--panel2); border:1px solid var(--line); color:var(--ink); font-weight:800}
+  .gate-read button:active{border-color:var(--accent)}
+  .gate-read button small{display:block; color:var(--faint); font-weight:600; margin-top:2px}
+  .gate-read .arrow{color:var(--accent); font-size:1.25rem; flex:0 0 auto}
+  .gate .consent{margin-top:12px}
+  .gate .consent:has(input:checked){border-color:var(--accent)}
+  .gate-continue{margin-top:18px}
+  .gate-hint{color:var(--faint); font-size:.93rem; text-align:center; margin-top:12px; font-weight:600}
+  .gate-hint.ready{color:var(--ok)}
+  .gate-meta{color:var(--faint); font-size:.88rem; text-align:center; margin-top:18px;
+    padding-top:16px; border-top:1px solid var(--line); overflow-wrap:anywhere}
+  .gate-meta a{color:var(--accent); font-weight:800; text-decoration:none}
+  .gate-return{position:fixed; left:16px; right:16px; z-index:70; margin-inline:auto;
+    width:min(560px,100% - 32px);
+    bottom:calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  .gate-return .btn{width:100%; box-shadow:0 14px 34px rgba(0,0,0,.45)}
+  h1[tabindex="-1"]:focus{outline:none}
+  @media(max-width:480px){
+    .gate{padding:16px}
+    .gate-card{max-height:calc(100dvh - 32px); padding:20px 18px calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+    .gate-logo{width:68px; height:68px; margin-bottom:12px}
+    .gate-points{gap:8px; margin-top:14px}
+    .gate-read{margin-top:16px}
+  }
+
+  .legal h3{font-size:1.05rem; font-weight:800; margin:22px 0 6px}
+
+  /* ---------- aviso de cookies ---------- */
+  body.cookie-open{overflow:hidden}
+  .cookie-banner{position:fixed; inset:0; z-index:60; display:grid; place-items:center;
+    padding:16px; background:rgba(10,8,6,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(.92); backdrop-filter:blur(16px) saturate(.92);
+    animation:scrim-in .25s ease}
+  .cookie-card{position:relative; width:min(600px,100%); background:var(--panel); border:1.5px solid var(--accent);
+    border-radius:24px; padding:22px; box-shadow:0 24px 60px rgba(0,0,0,.55);
+    max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain;
+    animation:card-in .25s ease}
+  .cookie-card h2{font-family:"Sora",system-ui,sans-serif; font-size:1.35rem; font-weight:800; padding-right:44px}
+  .cookie-card h2:focus{outline:none}
+  .cookie-card > p{color:var(--muted); margin-top:8px; font-size:.97rem}
+  .cookie-card > p strong{color:var(--ink)}
+  .cookie-close{position:absolute; top:14px; right:14px; width:44px; height:44px; border-radius:50%;
+    background:var(--panel2); border:1px solid var(--line); color:var(--ink); font-size:1.2rem; line-height:1}
+  .cookie-actions{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px}
+  .cookie-actions .btn{min-height:54px; padding:12px 14px}
+  .cookie-actions #cookie-customize{grid-column:1 / -1; min-height:50px}
+  .cookie-panel{margin-top:8px}
+  .cookie-row{display:flex; align-items:center; justify-content:space-between; gap:16px;
+    padding:15px 0; border-top:1px solid var(--line); cursor:pointer}
+  .cookie-row.static{cursor:default}
+  .cookie-row h3{font-size:1.02rem; font-weight:800}
+  .cookie-row p{color:var(--faint); font-size:.92rem; margin-top:2px}
+  .cookie-row .always{display:block; color:var(--accent); font-weight:800; font-size:.85rem; margin-top:3px}
+  .switch{appearance:none; -webkit-appearance:none; width:54px; height:32px; flex:0 0 auto;
+    border-radius:999px; background:var(--panel2); border:1.5px solid var(--line);
+    position:relative; cursor:pointer; margin:0; transition:background .15s ease, border-color .15s ease}
+  .switch::after{content:""; position:absolute; top:3px; left:3px; width:23px; height:23px;
+    border-radius:50%; background:var(--muted); transition:transform .15s ease, background .15s ease}
+  .switch:checked{background:var(--accent); border-color:var(--accent)}
+  .switch:checked::after{transform:translateX(22px); background:var(--accent-ink)}
+  .switch:disabled{opacity:.75; cursor:not-allowed}
+  .cookie-panel .btn{margin-top:16px}
+  .cookie-meta{color:var(--faint); font-size:.87rem; text-align:center; margin-top:14px}
+  @media(max-width:480px){
+    .cookie-banner{padding:16px}
+    .cookie-card{padding:18px; max-height:calc(100dvh - 32px)}
+  }
+
+  /* ---------- fundo desfocado dos textos legais ----------
+     Privacidade e Termos abrem como cartão sobre o site, com a
+     camada escura translúcida desfocando tudo atrás dele. O texto
+     do cartão fica nítido; só o fundo borra. */
+  @keyframes scrim-in{from{opacity:0}}
+  @keyframes card-in{from{opacity:0; transform:translateY(8px)}}
+  body.legal-open{overflow:hidden}
+  .legal-backdrop{position:fixed; inset:0; z-index:54; background:rgba(10,8,6,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(.92); backdrop-filter:blur(16px) saturate(.92);
+    animation:scrim-in .25s ease}
+  .legal{position:fixed; z-index:55; left:0; right:0; margin-inline:auto;
+    width:min(640px,calc(100% - 32px)); max-width:none;
+    top:16px; bottom:calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    overflow:auto; overscroll-behavior:contain;
+    background:var(--panel); border:1px solid var(--line); border-radius:26px;
+    padding:24px 24px 30px; box-shadow:0 24px 60px rgba(0,0,0,.55);
+    animation:card-in .25s ease}
+  .gate-card{overscroll-behavior:contain; animation:card-in .25s ease}
+  /* Lendo o texto completo a partir do aceite, o cartão para acima
+     do botão fixo de voltar, para nada ficar escondido atrás dele. */
+  body.gate-reading .legal{
+    bottom:calc(92px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  @media(max-width:480px){
+    .legal{width:calc(100% - 32px); top:16px;
+      bottom:calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+      padding:20px 18px 26px; border-radius:22px}
+    body.gate-reading .legal{
+      bottom:calc(92px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  }
+  /* Navegador sem backdrop-filter: camada bem mais escura no lugar
+     do desfoque, para o fundo continuar apagado e o texto legível. */
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .gate,.cookie-banner,.legal-backdrop{background:rgba(8,6,4,.94)}
+  }
+  @media print{
+    .gate,.cookie-banner,.legal-backdrop,.gate-return,.tabs{display:none !important}
+    body{overflow:visible; padding-bottom:0}
+    .legal{position:static; width:auto; max-height:none; overflow:visible;
+      border:0; box-shadow:none; padding:0}
+  }
+
+  .toast{position:fixed; left:16px; right:16px; z-index:90; margin-inline:auto; width:min(560px,100% - 32px);
+    bottom:calc(104px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:#2b2117; border:1px solid var(--accent); color:var(--ink); font-weight:700;
+    border-radius:16px; padding:13px 16px; text-align:center; box-shadow:0 14px 34px rgba(0,0,0,.45);
+    opacity:0; pointer-events:none; transform:translateY(8px); transition:opacity .2s ease, transform .2s ease}
+  .toast.show{opacity:1; transform:none}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none !important; transition:none !important}
+  }
+</style>
+</head>
+<body class="gate-pending">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="tokai-logo" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="14" fill="#14110e"/>
+    <g fill="none" stroke="#ffa62b" stroke-width="3.4" stroke-linecap="round">
+      <path d="M11 26Q7.5 32 11 38"/><path d="M7 22.5Q1.8 32 7 41.5"/>
+      <path d="M53 26Q56.5 32 53 38"/><path d="M57 22.5Q62.2 32 57 41.5"/>
+    </g>
+    <rect x="16" y="16" width="32" height="32" rx="9" fill="none" stroke="#ffa62b" stroke-width="5"/>
+    <path d="M28.5 25v14L41 32z" fill="#ffa62b" stroke="#ffa62b" stroke-width="3" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+<div class="wrap">
+
+  <div class="top">
+    <p class="brand">
+      <svg class="brand-logo" role="img" aria-label="Logo do tokaí"><use href="#tokai-logo"></use></svg>
+      <span class="brand-name">toka<em>í</em></span>
+    </p>
+    <button class="btn-ajustes" id="btn-ajustes" type="button" aria-haspopup="dialog">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+      Ajustes
+    </button>
+  </div>
+
+  <div class="boot-warning" id="boot-warning" role="alert">
+    <b id="boot-warning-title">Os botões não estão respondendo?</b>
+    <p id="boot-warning-text">O WhatsApp bloqueia câmera, foto e áudio aqui dentro. Baixe o arquivo e abra com o Chrome para usar tudo.</p>
+  </div>
+
+  <main>
+    <!-- ================= PÁGINA 1: CADASTRAR ================= -->
+    <section class="page" id="page-cadastrar" role="tabpanel" aria-labelledby="tab-cadastrar">
+      <h1>Cadastrar</h1>
+      <p class="lede">Ligue uma foto a um áudio em 3 passos. Depois, escaneie a foto para ouvir.</p>
+
+      <div class="about">
+        <h2>O que é o toka<em>í</em>?</h2>
+        <p><strong>O tokaí junta uma foto com um som.</strong></p>
+        <p>Você escolhe uma foto. Pode ser sua tatuagem, uma foto da família ou algo que você gosta. Depois, você grava sua voz ou escolhe um áudio pronto. A foto e o som ficam juntos.</p>
+        <p>Depois, é só apontar a câmera do celular para a foto. O som toca de novo.</p>
+        <p>Serve para guardar uma lembrança com voz: um recado para alguém, a voz de quem você ama ou a história da sua tatuagem.</p>
+      </div>
+
+      <form id="form-bind" novalidate>
+        <div class="step" id="step-name">
+          <span class="n" aria-hidden="true">1</span>
+          <div>
+            <h2><label for="bind-name">Dê um nome</label></h2>
+            <input type="text" id="bind-name" maxlength="60" placeholder="Ex.: Tatuagem do braço" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="step" id="step-photo">
+          <span class="n" aria-hidden="true">2</span>
+          <div>
+            <h2>Escolha a foto</h2>
+            <p class="hint" style="margin-top:0">A tatuagem ocupando boa parte da foto, com luz boa.</p>
+            <div class="btn-row">
+              <button class="btn btn-soft" type="button" data-pick="photo-camera" data-pick-msg="Abrindo a câmera…">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="3.5"/></svg>
+                Tirar foto
+              </button>
+              <input class="sr-file" type="file" id="photo-camera" accept="image/*" capture="environment" aria-hidden="true" tabindex="-1" />
+              <button class="btn btn-soft" type="button" data-pick="photo-file" data-pick-msg="Abrindo a galeria…">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 3 3 3-3 5 5"/></svg>
+                Da galeria
+              </button>
+              <input class="sr-file" type="file" id="photo-file" accept="image/*" aria-hidden="true" tabindex="-1" />
+            </div>
+            <div class="preview" id="photo-preview">
+              <div class="preview-photo">
+                <img id="photo-preview-img" alt="Foto escolhida para o vínculo" />
+                <div>
+                  <p class="ready">Foto pronta ✓</p>
+                  <p class="file-name" id="photo-name"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step" id="step-audio">
+          <span class="n" aria-hidden="true">3</span>
+          <div>
+            <h2>Escolha o áudio</h2>
+            <div class="btn-row">
+              <button class="btn btn-soft" type="button" data-pick="audio-file" data-pick-msg="Abrindo seus áudios…">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>
+                Enviar áudio
+              </button>
+              <input class="sr-file" type="file" id="audio-file" accept="audio/*,.ogg,.mp3,.m4a,.wav,.opus,.webm" aria-hidden="true" tabindex="-1" />
+              <button class="btn btn-soft" id="btn-record" type="button">
+                <span class="rec-dot" aria-hidden="true"></span>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+                <span id="record-label">Gravar agora</span>
+                <span class="rec-time" id="record-time"></span>
+              </button>
+            </div>
+            <div class="preview" id="audio-preview">
+              <p class="ready">Áudio pronto ✓</p>
+              <p class="file-name" id="audio-name"></p>
+              <audio id="audio-preview-el" controls preload="metadata"></audio>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-msg error" id="form-error" role="alert"></div>
+        <div class="form-msg success" id="form-success" role="status"></div>
+
+        <label class="consent" id="consent-box" for="consent">
+          <input type="checkbox" id="consent" />
+          <span>Confirmo que tenho autorização para usar esta foto e este áudio.
+            <small>Se outra pessoa aparece ou fala, ela precisa ter autorizado. Menor de idade, só com autorização do responsável.</small>
+          </span>
+        </label>
+
+        <div class="save-wrap">
+          <button class="btn btn-primary btn-block" id="btn-save" type="submit" disabled aria-describedby="save-hint">Salvar foto + áudio</button>
+          <p class="save-hint" id="save-hint">Marque a caixinha de autorização acima para continuar.</p>
+        </div>
+      </form>
+
+      <div class="saved">
+        <h2>Fotos salvas <span id="lib-count"></span></h2>
+        <p class="sub" id="lib-note">Guardadas só neste aparelho.</p>
+        <div id="lib"></div>
+      </div>
+    </section>
+
+    <!-- ================= PÁGINA 2: ESCANEAR ================= -->
+    <section class="page" id="page-escanear" role="tabpanel" aria-labelledby="tab-escanear" hidden>
+      <h1>Escanear</h1>
+      <p class="lede">Aponte a câmera para a foto cadastrada e ouça o áudio.</p>
+
+      <div class="scan-empty" id="scan-empty" hidden>
+        <h2>Nada cadastrado ainda</h2>
+        <p>Primeiro ligue uma foto a um áudio. Depois volte aqui para escanear.</p>
+        <button class="btn btn-primary" type="button" data-go="cadastrar">Cadastrar foto + áudio</button>
+      </div>
+
+      <div id="scan-main">
+        <div class="sound-box">
+          <button class="btn btn-primary btn-block" id="btn-sound" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>
+            <span id="btn-sound-label">Ativar som</span>
+          </button>
+          <p class="sound-hint" id="sound-hint">Toque uma vez para o áudio poder tocar sozinho.</p>
+        </div>
+
+        <div class="viewfinder" id="viewfinder">
+          <video id="scan-video" playsinline muted aria-label="Câmera ao vivo para escanear a imagem"></video>
+          <img class="scan-shot" id="scan-shot" alt="Foto enviada para reconhecimento" />
+          <div class="vf-empty">
+            <div>
+              <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg>
+              <p><b style="color:var(--ink)">A câmera aparece aqui.</b></p>
+            </div>
+          </div>
+          <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="scanline" aria-hidden="true"></div>
+        </div>
+
+        <div class="scan-actions">
+          <button class="btn btn-primary btn-block" id="btn-camera" type="button">Abrir câmera e escanear</button>
+          <button class="btn btn-ghost btn-block" id="btn-camera-stop" type="button" hidden>Parar câmera</button>
+          <p class="cam-hint" id="cam-hint" hidden>A câmera ao vivo só funciona com o site publicado em HTTPS. Aqui, o botão acima tira a foto e reconhece igual.</p>
+          <div class="btn-row">
+            <button class="btn btn-soft" type="button" data-pick="scan-camera" data-pick-msg="Abrindo a câmera…">Tirar foto</button>
+            <input class="sr-file" type="file" id="scan-camera" accept="image/*" capture="environment" aria-hidden="true" tabindex="-1" />
+            <button class="btn btn-soft" type="button" data-pick="scan-file" data-pick-msg="Abrindo a galeria…">Enviar foto</button>
+            <input class="sr-file" type="file" id="scan-file" accept="image/*" aria-hidden="true" tabindex="-1" />
+          </div>
+        </div>
+
+        <div class="scan-status" aria-live="polite">
+          <p class="big" id="scan-headline">Pronto para escanear</p>
+          <p id="scan-detail">Ative o som e abra a câmera, ou envie uma foto.</p>
+          <div class="meter" aria-hidden="true"><i id="sim-bar"></i></div>
+          <div class="meter-label"><span>Semelhança com a foto cadastrada</span><span id="sim-pct">—</span></div>
+        </div>
+
+        <ul class="rank" id="rank" aria-label="Semelhança com cada foto cadastrada" hidden></ul>
+
+        <div class="now" id="now">
+          <div class="now-row">
+            <img id="now-img" alt="" />
+            <div style="min-width:0">
+              <p class="np-kicker">Tocando<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></p>
+              <h3 id="now-name">—</h3>
+              <p id="now-detail">—</p>
+            </div>
+          </div>
+          <audio id="player" controls preload="auto"></audio>
+          <div class="btn-row">
+            <button class="btn btn-soft btn-sm" id="btn-replay" type="button">Tocar de novo</button>
+            <button class="btn btn-ghost btn-sm" id="btn-stop-audio" type="button">Parar áudio</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PRIVACIDADE ================= -->
+    <section class="page legal" id="page-privacidade" role="dialog" aria-modal="true" aria-labelledby="privacidade-titulo" hidden>
+      <button class="btn btn-ghost btn-sm legal-back" type="button" data-back>← Voltar</button>
+      <h1 id="privacidade-titulo">Privacidade</h1>
+      <p class="lede">No tokaí, hoje suas fotos e áudios ficam só neste aparelho. Conta e nuvem ainda não existem — e só entram depois de aviso e novo aceite seu.</p>
+      <p class="updated">Versão 2.0 · Atualizado em 14 de dezembro de 2026.</p>
+
+      <h2>Parte 1 — Como funciona hoje (sem conta)</h2>
+      <p>Quando você cadastra um vínculo, o nome, a foto, o áudio e a assinatura visual da imagem ficam salvos <strong>no navegador deste aparelho</strong>. É isso que permite reconhecer a foto e tocar o áudio depois.</p>
+      <p>Também ficam só neste aparelho: o registro do seu aceite desta política e dos Termos de Uso (versão e data), a sua escolha de cookies (categorias, versão e data) e preferências como a sensibilidade do reconhecimento.</p>
+      <ul>
+        <li>Nada é enviado para servidor ou nuvem.</li>
+        <li>Não há conta, login nem senha — nenhum campo de senha existe hoje, e nenhuma senha é pedida.</li>
+        <li>Não usamos Analytics, pixel nem anúncios, e nenhum cookie de rastreamento é carregado.</li>
+        <li>Não vendemos nem compartilhamos suas fotos e áudios — nós nem recebemos esses arquivos.</li>
+      </ul>
+
+      <h2>Cookies e armazenamento no aparelho</h2>
+      <p>No primeiro acesso, depois do aceite, você escolhe os cookies no aviso que aparece na tela: <strong>Aceitar</strong>, <strong>Rejeitar</strong> ou <strong>Personalizar</strong>. A escolha fica salva neste aparelho, com data e versão, e pode ser mudada quando quiser em <strong>Ajustes → Cookies e privacidade</strong>.</p>
+      <ul>
+        <li><strong>Essenciais (sempre ativos):</strong> guardar seus vínculos, o aceite dos textos, a própria escolha de cookies e o funcionamento básico e seguro do site. Sem eles, o site não funciona.</li>
+        <li><strong>Preferências (opcional, desligado por padrão):</strong> lembrar ajustes seus, como a sensibilidade do reconhecimento.</li>
+        <li><strong>Estatísticas (opcional, desligado por padrão):</strong> medir visitas de forma agregada. <strong>Não está ativo hoje</strong> — nenhum Analytics é carregado.</li>
+        <li><strong>Marketing (opcional, desligado por padrão):</strong> anúncios e pixels de terceiros. <strong>Não está ativo hoje</strong> — nenhum anúncio ou pixel é carregado.</li>
+      </ul>
+      <p>Aceitar estatísticas ou marketing hoje não ativa nada: só registra a sua permissão. Se um dia forem ativados, será com aviso nesta página e, se a mudança for relevante, novo aceite antes de valer. Você pode rejeitar todos os opcionais e continuar usando o site normalmente.</p>
+      <p>Apagar cookies e dados deste site nas configurações do navegador remove tudo o que está guardado aqui — inclusive seus vínculos, o aceite e a escolha de cookies.</p>
+
+      <h2>Câmera e microfone</h2>
+      <p>A câmera e o microfone só são usados quando você toca para escanear, tirar foto ou gravar, e depois de você permitir no navegador. Nada é gravado em segundo plano. Você pode retirar essa permissão a qualquer momento nas configurações do navegador.</p>
+
+      <h2>Como apagar hoje</h2>
+      <ul>
+        <li>Um vínculo: toque em <strong>Excluir</strong> na lista de fotos salvas ou em Ajustes.</li>
+        <li>Tudo de uma vez: em <strong>Ajustes → Apagar todos os dados locais</strong> — vínculos, aceite e escolha de cookies. O aceite e o aviso de cookies serão pedidos de novo, como numa primeira visita.</li>
+        <li>Apagar os dados deste site nas configurações do navegador também remove tudo.</li>
+      </ul>
+      <p>Depois de apagar, não dá para recuperar, porque não existe cópia em outro lugar.</p>
+
+      <h2>Parte 2 — Quando houver login e nuvem (ainda não ativo)</h2>
+      <p><strong>Estas regras são preparação para o futuro.</strong> Elas só passam a valer quando o sistema de login e o armazenamento na nuvem forem lançados, depois de aviso claro e <strong>novo aceite seu</strong>. Até lá, nenhum dado de conta é coletado, nenhuma senha é pedida e nenhuma foto ou áudio sai do seu aparelho.</p>
+
+      <h3>Dados da conta</h3>
+      <p>Quando a conta existir, serão tratados apenas os dados necessários: <strong>nome, e-mail e senha</strong>, além de registros técnicos mínimos de segurança, como data de criação da conta e último acesso. A senha nunca será guardada em texto legível: o provedor de autenticação guarda somente uma versão protegida dela (hash), e nem o criador do site terá acesso à sua senha.</p>
+
+      <h3>Fotos e áudios na nuvem</h3>
+      <p>Foto e áudio só irão para a nuvem se você enviar, <strong>somente com o seu consentimento expresso</strong> no momento do envio. A finalidade é guardar, sincronizar entre os seus aparelhos e reconhecer a imagem para tocar o áudio. Suas fotos e áudios nunca serão vendidos, usados em publicidade ou usados para treinar inteligência artificial sem um consentimento separado e específico.</p>
+      <p>Foto de tatuagem e voz são dados pessoais e podem revelar características suas; por isso serão tratados com cuidado reforçado, e você poderá revogar o consentimento e pedir a exclusão a qualquer momento.</p>
+
+      <h3>Finalidade e base legal</h3>
+      <p>O tratamento seguirá a Lei Geral de Proteção de Dados (LGPD). A base para foto e voz será o seu <strong>consentimento</strong>, que pode ser revogado quando quiser, com efeito para o futuro. Os dados da conta serão tratados para executar o serviço que você pediu ao criar a conta. Nenhum dado será usado para finalidade diferente da explicada aqui sem novo aviso e, quando exigido, novo consentimento.</p>
+
+      <h3>Compartilhamento</h3>
+      <p>Dados só serão compartilhados com <strong>provedores necessários</strong> para o site funcionar: hospedagem, autenticação, armazenamento de arquivos, envio de e-mails da conta e proteção contra robôs e abuso (captcha). Nunca haverá venda de dados. A única exceção é cumprimento de obrigação legal ou ordem de autoridade competente. Alguns provedores podem processar dados fora do Brasil, com proteções contratuais de privacidade.</p>
+
+      <h3>Por quanto tempo fica guardado</h3>
+      <p>Dados da conta, fotos e áudios ficarão guardados enquanto a sua conta estiver ativa. Ao excluir a conta, fotos, áudios e dados pessoais serão apagados em até 30 dias, e as cópias de segurança expirarão no ciclo normal de backup. Registros mínimos exigidos por lei ou necessários para segurança poderão ser mantidos apenas pelo prazo necessário.</p>
+
+      <h3>Seus direitos (LGPD)</h3>
+      <ul>
+        <li>Acessar e confirmar quais dados seus estão guardados.</li>
+        <li>Corrigir dados incompletos ou errados, como nome e e-mail.</li>
+        <li>Exportar suas fotos, áudios e dados da conta em formato comum, para levar para outro lugar.</li>
+        <li>Excluir a conta e todos os dados ligados a ela.</li>
+        <li>Revogar o consentimento de foto e voz a qualquer momento.</li>
+        <li>Saber com quais tipos de provedores os dados são compartilhados.</li>
+      </ul>
+      <p>Para exercer qualquer direito, use os canais de contato abaixo. O pedido será respondido em prazo razoável, e pode ser pedida uma confirmação de identidade para proteger a sua conta.</p>
+
+      <h3>Segurança</h3>
+      <p>Quando houver conta, o acesso será só por conexão segura (HTTPS), a senha ficará protegida por hash no provedor de autenticação, e haverá captcha no cadastro, no login e na recuperação de senha para barrar robôs e tentativas de invasão. Cada conta só verá os próprios arquivos. Se houver um incidente de segurança relevante com seus dados, você será avisado conforme a LGPD.</p>
+
+      <h3>Menores de idade</h3>
+      <p>Conta, foto e voz de menor de idade só com autorização do responsável. O responsável pode pedir a remoção dos dados do menor a qualquer momento pelos canais de contato.</p>
+
+      <h3>Mudanças nesta política</h3>
+      <p>Mudanças relevantes — como ativar login, nuvem, estatísticas ou marketing — serão avisadas com destaque e só valerão para você depois de novo aceite. Sem o novo aceite, a conta e a nuvem não serão ativadas para você.</p>
+
+      <h2>Responsável e contato</h2>
+      <div class="contact-card">
+        <p><strong>Lucas Eduardo</strong>, criador e responsável pelo tokaí.</p>
+        <p>e-mail do criador: <a href="mailto:desousapitanguil3@gmail.com">desousapitanguil3@gmail.com</a></p>
+        <p>Instagram do criador: <a href="https://www.instagram.com/luks_d_sousx/" target="_blank" rel="noopener noreferrer">@luks_d_sousx</a></p>
+        <p>Use esses canais para dúvidas sobre privacidade, cookies e pedidos de remoção.</p>
+      </div>
+    </section>
+
+    <!-- ================= TERMOS DE USO ================= -->
+    <section class="page legal" id="page-termos" role="dialog" aria-modal="true" aria-labelledby="termos-titulo" hidden>
+      <button class="btn btn-ghost btn-sm legal-back" type="button" data-back>← Voltar</button>
+      <h1 id="termos-titulo">Termos de uso</h1>
+      <p class="lede">Regras de uso do tokaí, hoje sem conta e preparadas para o futuro login.</p>
+      <p class="updated">Versão 2.0 · Atualizado em 14 de dezembro de 2026.</p>
+
+      <h2>O que o site faz hoje</h2>
+      <p>Você liga uma foto a um áudio e, depois, escaneia a imagem para ouvir esse áudio de novo. Fotos e áudios ficam salvos só no seu aparelho. Hoje não existe conta, login, senha nem nuvem.</p>
+
+      <h2>O reconhecimento pode falhar</h2>
+      <p>A leitura depende de luz, distância e ângulo, e pode não reconhecer a foto certa ou confundir imagens parecidas. Não use o site como prova de identidade, controle de acesso nem sistema de segurança.</p>
+
+      <h2>Sua responsabilidade pelo conteúdo</h2>
+      <ul>
+        <li>Só cadastre foto e áudio que você tem direito de usar.</li>
+        <li>Se outra pessoa aparece na foto ou fala no áudio, tenha a autorização dela antes.</li>
+        <li>Foto ou voz de menor de idade, só com autorização do responsável.</li>
+        <li>Não cadastre música, trecho de filme ou qualquer foto e áudio de terceiros sem ter esse direito.</li>
+      </ul>
+
+      <h2>Uso proibido</h2>
+      <ul>
+        <li>Violar a lei ou o direito de outra pessoa.</li>
+        <li>Expor, perseguir, ameaçar ou prejudicar alguém com foto ou áudio.</li>
+        <li>Enviar spam, conteúdo ilegal ou conteúdo sem autorização.</li>
+        <li>Tentar invadir, burlar a segurança ou o captcha, sobrecarregar o site ou usar robôs e automação abusiva.</li>
+        <li>Se passar por outra pessoa ou usar a conta de outra pessoa.</li>
+      </ul>
+
+      <h2>Conta futura (ainda não ativa)</h2>
+      <p><strong>Estas regras de conta são preparação.</strong> Elas só passam a valer quando o sistema de login for lançado, depois de aviso claro e <strong>novo aceite seu</strong>. Até lá, nenhuma conta é criada e nenhuma senha é pedida.</p>
+      <ul>
+        <li><strong>Sua senha é sua responsabilidade:</strong> use uma senha forte, não compartilhe com ninguém e avise pelos canais de contato se suspeitar de uso indevido da sua conta.</li>
+        <li>Os dados da conta (nome e e-mail) devem ser verdadeiros e seus.</li>
+        <li>Foto e áudio enviados para a nuvem continuam sob as mesmas regras de autorização acima.</li>
+        <li>Conta usada para spam, abuso, conteúdo ilegal ou sem autorização, ou tentativa de invasão, pode ser <strong>suspensa ou removida</strong>, com remoção do conteúdo que violar estes termos. Quando possível, você será avisado antes.</li>
+        <li>Você poderá <strong>excluir sua conta</strong> quando quiser; a exclusão apaga fotos, áudios e dados da conta conforme a Política de Privacidade.</li>
+      </ul>
+
+      <h2>Seus arquivos</h2>
+      <p>As fotos e áudios que você cadastra continuam sendo seus. Hoje eles ficam só no seu aparelho e você pode apagar um vínculo ou todos os dados quando quiser, em Ajustes. Quando a nuvem existir, o envio dará ao site apenas a permissão limitada de guardar e exibir esses arquivos para você e operar o serviço — nunca para publicidade ou treino de inteligência artificial.</p>
+
+      <h2>Cookies</h2>
+      <p>O uso de cookies e armazenamento no aparelho segue a Política de Privacidade. Você escolhe as categorias opcionais no aviso de cookies e pode mudar a escolha em Ajustes → Cookies e privacidade.</p>
+
+      <h2>Serviço gratuito</h2>
+      <p>Hoje o site é gratuito e oferecido como está, sem garantia de funcionamento contínuo ou de reconhecimento perfeito. Se algo mudar no futuro — por exemplo, conta, nuvem ou cobrança —, estes termos serão atualizados com aviso antes da mudança valer.</p>
+
+      <h2>Mudanças nestes termos</h2>
+      <p>Mudanças relevantes serão avisadas com destaque e só valerão para você depois de novo aceite. Continuar usando o site depois de um novo aceite significa concordar com a versão aceita.</p>
+
+      <h2>Contato</h2>
+      <div class="contact-card">
+        <p><strong>Lucas Eduardo</strong>, criador e responsável pelo tokaí.</p>
+        <p>e-mail do criador: <a href="mailto:desousapitanguil3@gmail.com">desousapitanguil3@gmail.com</a></p>
+        <p>Instagram do criador: <a href="https://www.instagram.com/luks_d_sousx/" target="_blank" rel="noopener noreferrer">@luks_d_sousx</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-legal">
+    <p class="footer-brand">
+      <svg class="brand-logo" aria-hidden="true"><use href="#tokai-logo"></use></svg>
+      <span class="brand-name">toka<em>í</em></span>
+    </p>
+    <p class="footer-slogan">Foto que guarda voz. Escaneie e ouça.</p>
+    <nav aria-label="Privacidade e termos">
+      <button type="button" data-go="privacidade">Privacidade</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" data-go="termos">Termos de uso</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" data-cookies>Cookies</button>
+    </nav>
+    <p>Suas fotos e áudios ficam só neste aparelho.</p>
+    <p style="margin-top:6px">Criado por Lucas Eduardo</p>
+    <p style="margin-top:4px">e-mail do criador: <a href="mailto:desousapitanguil3@gmail.com">desousapitanguil3@gmail.com</a> · Instagram do criador: <a href="https://www.instagram.com/luks_d_sousx/" target="_blank" rel="noopener noreferrer">@luks_d_sousx</a></p>
+  </footer>
+</div>
+
+<!-- Camada escura desfocada atrás dos textos de Privacidade e Termos -->
+<div class="legal-backdrop" id="legal-backdrop" hidden></div>
+
+<!-- ================= BOAS-VINDAS / ACEITE INICIAL ================= -->
+<div class="gate" id="gate">
+  <div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-lede">
+    <svg class="gate-logo" role="img" aria-label="Logo do tokaí"><use href="#tokai-logo"></use></svg>
+    <h1 id="gate-title" tabindex="-1">Bem-vindo ao tokaí</h1>
+    <p class="gate-slogan">Foto que guarda voz. Escaneie e ouça.</p>
+    <p class="lede" id="gate-lede">Antes de começar, confira o resumo, leia os textos completos se quiser e confirme o aceite.</p>
+
+    <ul class="gate-points">
+      <li><span><strong>Só neste aparelho.</strong> Suas fotos e áudios ficam salvos no seu navegador — sem conta, sem nuvem e sem rastreamento.</span></li>
+      <li><span><strong>Você autoriza o que cadastra.</strong> Só use foto e áudio de quem permitiu; menor de idade, só com autorização do responsável.</span></li>
+      <li><span><strong>O reconhecimento pode falhar.</strong> Luz, distância e ângulo influenciam a leitura da imagem.</span></li>
+      <li><span><strong>Você escolhe os cookies.</strong> Depois do aceite, só os essenciais ficam sempre ativos; preferências, estatísticas e marketing começam desligados.</span></li>
+    </ul>
+
+    <div class="gate-read">
+      <button type="button" data-gate-read="privacidade">
+        <span>Política de Privacidade<small>Ler o texto completo</small></span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </button>
+      <button type="button" data-gate-read="termos">
+        <span>Termos de Uso<small>Ler o texto completo</small></span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+
+    <label class="consent" for="gate-privacy-check">
+      <input type="checkbox" id="gate-privacy-check" />
+      <span>Eu li e entendi a Política de Privacidade</span>
+    </label>
+    <label class="consent" for="gate-terms-check">
+      <input type="checkbox" id="gate-terms-check" />
+      <span>Eu concordo com os Termos de Uso</span>
+    </label>
+
+    <div class="gate-continue">
+      <button class="btn btn-primary btn-block" id="gate-continue" type="button" disabled aria-describedby="gate-hint">Continuar</button>
+      <p class="gate-hint" id="gate-hint">Marque as duas caixas para continuar.</p>
+    </div>
+
+    <p class="gate-meta">Política de Privacidade e Termos de Uso · versão 2.0 · 14 de dezembro de 2026<br />
+    Criado por Lucas Eduardo · e-mail do criador: <a href="mailto:desousapitanguil3@gmail.com">desousapitanguil3@gmail.com</a> · Instagram do criador: <a href="https://www.instagram.com/luks_d_sousx/" target="_blank" rel="noopener noreferrer">@luks_d_sousx</a></p>
+  </div>
+</div>
+
+<div class="gate-return" id="gate-return" hidden>
+  <button class="btn btn-primary" id="gate-return-btn" type="button">Voltar e confirmar o aceite</button>
+</div>
+
+<!-- ================= AVISO DE COOKIES ================= -->
+<div class="cookie-banner" id="cookie-banner" role="dialog" aria-modal="true" aria-labelledby="cookie-title" aria-describedby="cookie-text" hidden>
+  <div class="cookie-card">
+    <button class="cookie-close" id="cookie-close" type="button" aria-label="Fechar aviso de cookies" hidden>×</button>
+    <h2 id="cookie-title" tabindex="-1">Cookies e privacidade</h2>
+    <p id="cookie-text">Usamos armazenamento essencial para o site funcionar neste aparelho. Preferências, estatísticas e marketing são opcionais, começam desligados e <strong>hoje não estão ativos</strong> — nenhum Analytics, pixel ou anúncio é carregado. Você pode mudar sua escolha depois em Ajustes.</p>
+    <div class="cookie-actions">
+      <button class="btn btn-primary" id="cookie-accept" type="button">Aceitar</button>
+      <button class="btn btn-soft" id="cookie-reject" type="button">Rejeitar</button>
+      <button class="btn btn-ghost" id="cookie-customize" type="button" aria-expanded="false" aria-controls="cookie-panel">Personalizar</button>
+    </div>
+    <div class="cookie-panel" id="cookie-panel" hidden>
+      <div class="cookie-row static">
+        <div>
+          <h3>Essenciais</h3>
+          <p>Vínculos salvos, aceite dos textos, escolha de cookies e segurança básica.</p>
+          <span class="always">Sempre ativos</span>
+        </div>
+        <input class="switch" type="checkbox" id="cookie-essential" checked disabled aria-label="Cookies essenciais, sempre ativos" />
+      </div>
+      <label class="cookie-row" for="cookie-preferences">
+        <div>
+          <h3>Preferências</h3>
+          <p>Lembrar ajustes seus, como a sensibilidade do reconhecimento.</p>
+        </div>
+        <input class="switch" type="checkbox" id="cookie-preferences" aria-label="Cookies de preferências" />
+      </label>
+      <label class="cookie-row" for="cookie-statistics">
+        <div>
+          <h3>Estatísticas</h3>
+          <p>Medir visitas de forma agregada. Não ativo hoje.</p>
+        </div>
+        <input class="switch" type="checkbox" id="cookie-statistics" aria-label="Cookies de estatísticas" />
+      </label>
+      <label class="cookie-row" for="cookie-marketing">
+        <div>
+          <h3>Marketing</h3>
+          <p>Anúncios e pixels de terceiros. Não ativo hoje.</p>
+        </div>
+        <input class="switch" type="checkbox" id="cookie-marketing" aria-label="Cookies de marketing" />
+      </label>
+      <button class="btn btn-primary btn-block" id="cookie-save" type="button">Salvar escolhas</button>
+    </div>
+    <p class="cookie-meta">Aviso de cookies · versão 1.0 · Sua escolha fica salva neste aparelho, com data e versão.</p>
+  </div>
+</div>
+
+<!-- ================= AJUSTES ================= -->
+<div class="sheet-backdrop" id="ajustes" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ajustes-titulo">
+    <div class="sheet-head">
+      <h2 id="ajustes-titulo">Ajustes</h2>
+      <button class="close" id="btn-fechar-ajustes" type="button" aria-label="Fechar ajustes">×</button>
+    </div>
+
+    <section class="threshold">
+      <label for="threshold">Sensibilidade do reconhecimento <output id="threshold-out">68%</output></label>
+      <input type="range" id="threshold" min="50" max="92" step="1" value="68" />
+      <p>Aumente se reconhecer a foto errada; diminua se não reconhecer a certa.</p>
+    </section>
+
+    <section>
+      <h3>Suas fotos e áudios</h3>
+      <p>Ficam só neste aparelho. Nada é enviado para a nuvem. Para apagar um vínculo, toque em Excluir:</p>
+      <div id="ajustes-lib"></div>
+    </section>
+
+    <section>
+      <h3>Cookies e privacidade</h3>
+      <p id="cookie-status">Você ainda não escolheu os cookies. O aviso aparece no primeiro acesso, depois do aceite.</p>
+      <button class="btn btn-soft btn-block" id="btn-cookies" type="button" style="margin-top:14px">Alterar escolhas de cookies</button>
+      <div class="ajustes-links">
+        <button class="btn btn-soft btn-sm" type="button" data-go="privacidade">Privacidade</button>
+        <button class="btn btn-soft btn-sm" type="button" data-go="termos">Termos de uso</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>Apagar tudo</h3>
+      <p style="margin-bottom:14px">Remove tudo o que está salvo aqui. Não dá para desfazer.</p>
+      <button class="btn btn-danger btn-block" id="btn-wipe" type="button">Apagar todos os dados locais</button>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<nav class="tabs" aria-label="Páginas">
+  <div class="tabs-inner" role="tablist">
+    <button class="tab" id="tab-cadastrar" type="button" role="tab" aria-selected="true" aria-controls="page-cadastrar" data-go="cadastrar">
+      <span class="tab-n" aria-hidden="true">1</span> Cadastrar
+    </button>
+    <button class="tab" id="tab-escanear" type="button" role="tab" aria-selected="false" aria-controls="page-escanear" data-go="escanear">
+      <span class="tab-n" aria-hidden="true">2</span> Escanear
+    </button>
+  </div>
+</nav>
+
+<p class="sr-only" aria-live="polite" id="sr-status"></p>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ================= estado ================= */
+  var bindings = [];           // vínculos carregados do IndexedDB
+  var soundReady = false;
+  var pendingPhoto = null;     // {blob, name, url}
+  var pendingAudio = null;     // {blob, name, url}
+  var currentPlayingId = null;
+  var lastPlayedAt = {};       // id -> timestamp (evita repetir sem parar)
+  var lastSimilarity = {};     // id -> % da última leitura
+  var objectUrls = [];
+  var currentPage = "cadastrar";
+  var pageTouched = false;     // usuário já trocou de página na mão?
+  var gatePending = true;      // aceite inicial ainda não confirmado nesta visita
+
+  function trackUrl(url){ objectUrls.push(url); return url; }
+  function announce(msg){ $("sr-status").textContent = msg; }
+
+  /* ================= troca de páginas ================= */
+  var returnPage = "cadastrar"; // para onde o "Voltar" das telas legais retorna
+  var PAGE_LABELS = { cadastrar: "Página Cadastrar", escanear: "Página Escanear",
+                      privacidade: "Página Privacidade", termos: "Página Termos de uso" };
+  /* Privacidade e Termos abrem como cartão sobre o site: a página de
+     trás continua visível, apagada pela camada desfocada, e fora do
+     alcance de toque e teclado até o cartão fechar. */
+  var legalOpen = false;
+  function setLegalBackgroundInert(on){
+    [document.querySelector(".top"), $("boot-warning"),
+     $("page-cadastrar"), $("page-escanear"),
+     document.querySelector(".footer-legal"), document.querySelector(".tabs")
+    ].forEach(function(el){
+      if(el && "inert" in el) el.inert = on;
+    });
+  }
+  function syncLegalOverlay(name){
+    legalOpen = name === "privacidade" || name === "termos";
+    $("legal-backdrop").hidden = !legalOpen;
+    document.body.classList.toggle("legal-open", legalOpen);
+    document.body.classList.toggle("gate-reading", legalOpen && gatePending);
+    setLegalBackgroundInert(legalOpen);
+    if(legalOpen){
+      var sec = $("page-" + name);
+      sec.scrollTop = 0;
+      var h = sec.querySelector("h1");
+      if(h){ h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+    }
+  }
+  function closeLegal(){
+    pageTouched = true;
+    /* Lendo o texto completo a partir da tela de aceite, o Voltar
+       retorna para ela, com as caixinhas como estavam. */
+    if(gatePending){ showGate(); return; }
+    showPage(returnPage);
+  }
+  function showPage(name){
+    var isLegal = name === "privacidade" || name === "termos";
+    if(isLegal && (currentPage === "cadastrar" || currentPage === "escanear")){
+      returnPage = currentPage;
+    }
+    var wasLegal = legalOpen;
+    currentPage = name;
+    /* Com o cartão legal aberto, a página de trás fica visível atrás
+       do desfoque; sem ele, só a página atual aparece. */
+    ["cadastrar", "escanear"].forEach(function(p){
+      $("page-" + p).hidden = isLegal ? p !== returnPage : name !== p;
+    });
+    ["privacidade", "termos"].forEach(function(p){
+      $("page-" + p).hidden = name !== p;
+    });
+    $("tab-cadastrar").setAttribute("aria-selected", name === "cadastrar" ? "true" : "false");
+    $("tab-escanear").setAttribute("aria-selected", name === "escanear" ? "true" : "false");
+    if(name !== "escanear") stopCamera();
+    syncLegalOverlay(name);
+    if(!isLegal) window.scrollTo(0, 0);
+    try{ history.replaceState(null, "", "#" + name); }catch(e){}
+    announce(PAGE_LABELS[name] || name);
+    if(wasLegal && !isLegal && !gatePending){
+      var h = document.querySelector("#page-" + name + " h1");
+      if(h){ h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+    }
+  }
+  $("legal-backdrop").addEventListener("click", closeLegal);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-go]"), function(btn){
+    btn.addEventListener("click", function(){
+      pageTouched = true;
+      if(!$("ajustes").hidden) closeAjustes();
+      showPage(btn.getAttribute("data-go"));
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-back]"), function(btn){
+    btn.addEventListener("click", closeLegal);
+  });
+  if(["#escanear", "#privacidade", "#termos"].indexOf(location.hash) >= 0){
+    pageTouched = true;
+    showPage(location.hash.slice(1));
+  }
+
+  /* Se este script rodou, os botões têm quem responda: esconde o aviso.
+     Mas dentro do navegador interno do WhatsApp (e de outros apps) câmera,
+     microfone e escolha de arquivo costumam ser bloqueados mesmo com o
+     script rodando — aí o aviso fica, explicando para abrir no Chrome. */
+  (function bootCheck(){
+    var ua = navigator.userAgent || "";
+    var inApp = /WhatsApp|FBAN|FBAV|Instagram|; wv\)/.test(ua);
+    if(inApp){
+      $("boot-warning-title").textContent = "Você abriu pelo WhatsApp (ou outro app)";
+      $("boot-warning-text").textContent = "Aqui dentro, câmera, microfone e foto podem ficar bloqueados. Baixe o arquivo e abra com o Chrome para usar tudo.";
+    } else {
+      $("boot-warning").hidden = true;
+    }
+  })();
+
+  /* Recado rápido na tela: todo toque em botão responde na hora,
+     mesmo se a câmera/galeria demorar ou for bloqueada pelo app. */
+  var toastTimer = null;
+  function toast(msg){
+    var el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 3600);
+  }
+
+  /* Botões de foto/áudio: botão de verdade chamando o seletor de arquivo,
+     com recado imediato. */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pick]"), function(btn){
+    btn.addEventListener("click", function(){
+      toast(btn.getAttribute("data-pick-msg") || "Abrindo…");
+      var input = $(btn.getAttribute("data-pick"));
+      try{ input.click(); }
+      catch(err){ toast("Não consegui abrir aqui. Abra esta página no Chrome."); }
+    });
+  });
+
+  /* ================= ajustes ================= */
+  var lastFocus = null;
+  function openAjustes(){
+    lastFocus = document.activeElement;
+    $("ajustes").hidden = false;
+    $("btn-fechar-ajustes").focus();
+  }
+  function closeAjustes(){
+    $("ajustes").hidden = true;
+    if(lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  $("btn-ajustes").addEventListener("click", openAjustes);
+  $("btn-fechar-ajustes").addEventListener("click", closeAjustes);
+  $("ajustes").addEventListener("click", function(e){ if(e.target === $("ajustes")) closeAjustes(); });
+  document.addEventListener("keydown", function(e){
+    if(e.key !== "Escape") return;
+    /* Fecha só a camada de cima: cookies (se já houver escolha),
+       texto legal, ou Ajustes. */
+    if(!$("cookie-banner").hidden && cookieChoice) hideCookieBanner();
+    else if(legalOpen) closeLegal();
+    else if(!$("ajustes").hidden) closeAjustes();
+  });
+
+  /* ================= IndexedDB =================
+     Dois compartimentos no mesmo banco do aparelho: os vínculos
+     (foto + áudio) e o registro de aceite da Privacidade/Termos. */
+  var DB_NAME = "foto-que-toca-audio", STORE = "vinculos", ACCEPT_STORE = "aceite", COOKIE_STORE = "cookies";
+  function openDb(){
+    return new Promise(function(resolve, reject){
+      var req = indexedDB.open(DB_NAME, 3);
+      req.onupgradeneeded = function(){
+        var db = req.result;
+        if(!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "id" });
+        if(!db.objectStoreNames.contains(ACCEPT_STORE)) db.createObjectStore(ACCEPT_STORE, { keyPath: "id" });
+        if(!db.objectStoreNames.contains(COOKIE_STORE)) db.createObjectStore(COOKIE_STORE, { keyPath: "id" });
+      };
+      req.onsuccess = function(){ resolve(req.result); };
+      req.onerror = function(){ reject(req.error); };
+    });
+  }
+  function dbOp(storeName, mode, fn){
+    return openDb().then(function(db){
+      return new Promise(function(resolve, reject){
+        var tx = db.transaction(storeName, mode);
+        var store = tx.objectStore(storeName);
+        var req = fn(store);
+        tx.oncomplete = function(){ db.close(); resolve(req && req.result); };
+        tx.onerror = function(){ db.close(); reject(tx.error); };
+        tx.onabort = function(){ db.close(); reject(tx.error); };
+      });
+    });
+  }
+  /* Se o visualizador bloquear o armazenamento (WhatsApp, modo privado,
+     iframe sem permissão), guarda em memória nesta sessão em vez de o
+     botão Salvar simplesmente falhar. */
+  var memStore = {}, memAccept = null, memCookies = null, storagePersistent = true;
+  function memFallback(op){
+    storagePersistent = false;
+    return Promise.resolve(op());
+  }
+  var dbAll = function(){
+    return dbOp(STORE, "readonly", function(s){ return s.getAll(); })
+      .catch(function(){ return memFallback(function(){
+        return Object.keys(memStore).map(function(k){ return memStore[k]; });
+      }); });
+  };
+  var dbPut = function(rec){
+    return dbOp(STORE, "readwrite", function(s){ return s.put(rec); })
+      .catch(function(){ return memFallback(function(){ memStore[rec.id] = rec; }); });
+  };
+  var dbDel = function(id){
+    return dbOp(STORE, "readwrite", function(s){ return s.delete(id); })
+      .catch(function(){ return memFallback(function(){ delete memStore[id]; }); });
+  };
+  /* Apagar tudo apaga tudo mesmo: vínculos e registro de aceite. */
+  var dbClear = function(){
+    return Promise.all([
+      dbOp(STORE, "readwrite", function(s){ return s.clear(); }),
+      dbOp(ACCEPT_STORE, "readwrite", function(s){ return s.clear(); }),
+      dbOp(COOKIE_STORE, "readwrite", function(s){ return s.clear(); })
+    ]).catch(function(){ return memFallback(function(){ memStore = {}; memAccept = null; memCookies = null; }); });
+  };
+  var dbGetAccept = function(){
+    return dbOp(ACCEPT_STORE, "readonly", function(s){ return s.get("aceite"); })
+      .catch(function(){ return memFallback(function(){ return memAccept; }); });
+  };
+  var dbGetCookies = function(){
+    return dbOp(COOKIE_STORE, "readonly", function(s){ return s.get("escolha"); })
+      .catch(function(){ return memFallback(function(){ return memCookies; }); });
+  };
+  var dbPutCookies = function(rec){
+    return dbOp(COOKIE_STORE, "readwrite", function(s){ return s.put(rec); })
+      .catch(function(){ return memFallback(function(){ memCookies = rec; }); });
+  };
+  var dbPutAccept = function(rec){
+    return dbOp(ACCEPT_STORE, "readwrite", function(s){ return s.put(rec); })
+      .catch(function(){ return memFallback(function(){ memAccept = rec; }); });
+  };
+
+  /* ================= aceite inicial =================
+     Na primeira visita (ou quando a versão da Privacidade/Termos
+     mudar), a tela de boas-vindas aparece de cara e só libera com
+     as duas caixinhas marcadas. O aceite fica salvo neste aparelho
+     com a versão e a data, para não pedir toda vez. Para pedir de
+     novo no futuro, basta aumentar a versão aqui e na tela. */
+  var PRIVACY_VERSION = "2.0", TERMS_VERSION = "2.0";
+  function setBackgroundInert(on){
+    [document.querySelector(".wrap"), document.querySelector(".tabs")].forEach(function(el){
+      if(el && "inert" in el) el.inert = on;
+    });
+  }
+  function showGate(){
+    gatePending = true;
+    /* Voltando da leitura do texto completo, o cartão legal fecha e
+       só o aceite fica sobre o fundo desfocado. As caixinhas não são
+       tocadas: continuam como a pessoa deixou. */
+    legalOpen = false;
+    $("page-privacidade").hidden = true;
+    $("page-termos").hidden = true;
+    $("legal-backdrop").hidden = true;
+    document.body.classList.remove("legal-open", "gate-reading");
+    setLegalBackgroundInert(false);
+    $("gate").hidden = false;
+    $("gate-return").hidden = true;
+    document.body.classList.add("gate-pending");
+    setBackgroundInert(true);
+    updateGateContinue();
+    $("gate-title").focus({ preventScroll: true });
+  }
+  function dismissGate(){
+    gatePending = false;
+    $("gate").hidden = true;
+    $("gate-return").hidden = true;
+    document.body.classList.remove("gate-pending", "gate-reading");
+    setBackgroundInert(false);
+  }
+  function updateGateContinue(){
+    var ok = $("gate-privacy-check").checked && $("gate-terms-check").checked;
+    $("gate-continue").disabled = !ok;
+    var hint = $("gate-hint");
+    hint.textContent = ok
+      ? "Tudo certo. Toque em Continuar para entrar."
+      : "Marque as duas caixas para continuar.";
+    hint.classList.toggle("ready", ok);
+  }
+  ["gate-privacy-check", "gate-terms-check"].forEach(function(id){
+    $(id).addEventListener("change", updateGateContinue);
+  });
+  /* Ler o texto completo usa as próprias telas de Privacidade/Termos;
+     um botão fixo traz de volta ao aceite, sem perder as caixinhas. */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-gate-read]"), function(btn){
+    btn.addEventListener("click", function(){
+      $("gate").hidden = true;
+      setBackgroundInert(false);
+      $("gate-return").hidden = false;
+      pageTouched = true;
+      showPage(btn.getAttribute("data-gate-read"));
+      announce("Leia o texto completo. Depois toque em Voltar e confirmar o aceite.");
+    });
+  });
+  $("gate-return-btn").addEventListener("click", showGate);
+  $("gate-continue").addEventListener("click", function(){
+    if($("gate-continue").disabled) return;
+    var btn = $("gate-continue");
+    btn.disabled = true;
+    btn.textContent = "Registrando aceite…";
+    var rec = {
+      id: "aceite",
+      privacyVersion: PRIVACY_VERSION,
+      termsVersion: TERMS_VERSION,
+      acceptedAt: new Date().toISOString()
+    };
+    dbPutAccept(rec).then(function(){
+      dismissGate();
+      checkCookies();
+      if(currentPage === "privacidade" || currentPage === "termos") showPage(returnPage);
+      announce("Aceite registrado. Bem-vindo ao tokaí.");
+      if(!storagePersistent){
+        toast("Aceite válido só nesta sessão. Abra no Chrome para não pedir de novo.");
+      }
+      var h = document.querySelector("#page-" + currentPage + " h1");
+      if(h){ h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+      btn.textContent = "Continuar";
+      updateGateContinue();
+    });
+  });
+  function checkAcceptance(){
+    return dbGetAccept().then(function(rec){
+      if(rec && rec.privacyVersion === PRIVACY_VERSION && rec.termsVersion === TERMS_VERSION){
+        dismissGate(); // já aceitou esta versão: entra direto, sem pedir de novo
+        checkCookies();
+      } else {
+        showGate();
+      }
+    }).catch(function(){ showGate(); });
+  }
+  /* Enquanto a conferência não termina, a tela de aceite já está
+     visível no HTML e o fundo fica fora do alcance do teclado. */
+  setBackgroundInert(true);
+  updateGateContinue();
+
+  /* ================= aviso de cookies =================
+     Primeiro acesso: depois do aceite da Privacidade/Termos, o
+     aviso aparece com Aceitar, Rejeitar e Personalizar. Essenciais
+     sempre ativos; preferências, estatísticas e marketing desligados
+     por padrão. Nada de Analytics, pixel ou anúncio é carregado —
+     a escolha só fica registrada neste aparelho, com data e versão,
+     e pode ser mudada em Ajustes → Cookies e privacidade. Para
+     pedir de novo no futuro, basta aumentar a versão do aviso. */
+  var COOKIE_VERSION = "1.0";
+  var cookieChoice = null;
+  function cookieSwitches(){
+    return {
+      preferences: $("cookie-preferences"),
+      statistics: $("cookie-statistics"),
+      marketing: $("cookie-marketing")
+    };
+  }
+  function updateCookieStatus(){
+    var el = $("cookie-status");
+    if(!el) return;
+    if(!cookieChoice){
+      el.textContent = "Você ainda não escolheu os cookies. O aviso aparece no primeiro acesso, depois do aceite.";
+      return;
+    }
+    var date = fmtDate(cookieChoice.decidedAt);
+    var on = [];
+    if(cookieChoice.preferences) on.push("preferências");
+    if(cookieChoice.statistics) on.push("estatísticas");
+    if(cookieChoice.marketing) on.push("marketing");
+    if(on.length === 3) el.textContent = "Você aceitou todos os cookies em " + date + ". Estatísticas e marketing continuam inativos hoje.";
+    else if(on.length === 0) el.textContent = "Você rejeitou os cookies opcionais em " + date + " — só os essenciais estão ativos.";
+    else el.textContent = "Escolha personalizada em " + date + ": essenciais + " + on.join(", ") + ".";
+  }
+  var cookieOpener = null; // botão que abriu o aviso, para devolver o foco
+  function showCookieBanner(customize){
+    var sw = cookieSwitches();
+    sw.preferences.checked = !!(cookieChoice && cookieChoice.preferences);
+    sw.statistics.checked = !!(cookieChoice && cookieChoice.statistics);
+    sw.marketing.checked = !!(cookieChoice && cookieChoice.marketing);
+    $("cookie-panel").hidden = !customize;
+    $("cookie-customize").setAttribute("aria-expanded", customize ? "true" : "false");
+    /* Fechar sem escolher só depois que já existe uma escolha salva. */
+    $("cookie-close").hidden = !cookieChoice;
+    $("cookie-banner").hidden = false;
+    document.body.classList.add("cookie-open");
+    setBackgroundInert(true);
+    $("cookie-title").focus({ preventScroll: true });
+    announce("Aviso de cookies. Aceite, rejeite ou personalize as categorias opcionais.");
+  }
+  function hideCookieBanner(){
+    var wasVisible = !$("cookie-banner").hidden;
+    $("cookie-banner").hidden = true;
+    document.body.classList.remove("cookie-open");
+    setBackgroundInert(false);
+    if(wasVisible && cookieOpener && cookieOpener.focus) cookieOpener.focus();
+    cookieOpener = null;
+  }
+  function saveCookieChoice(prefs, msg){
+    var rec = {
+      id: "escolha",
+      version: COOKIE_VERSION,
+      essential: true,
+      preferences: !!prefs.preferences,
+      statistics: !!prefs.statistics,
+      marketing: !!prefs.marketing,
+      decidedAt: new Date().toISOString()
+    };
+    return dbPutCookies(rec).then(function(){
+      cookieChoice = rec;
+      updateCookieStatus();
+      hideCookieBanner();
+      toast(msg);
+      announce(msg);
+    });
+  }
+  function checkCookies(){
+    return dbGetCookies().then(function(rec){
+      if(rec && rec.version === COOKIE_VERSION){
+        cookieChoice = rec;
+        updateCookieStatus();
+        hideCookieBanner();
+      } else {
+        cookieChoice = null;
+        updateCookieStatus();
+        showCookieBanner(false);
+      }
+    }).catch(function(){
+      cookieChoice = null;
+      updateCookieStatus();
+      showCookieBanner(false);
+    });
+  }
+  $("cookie-accept").addEventListener("click", function(){
+    saveCookieChoice({ preferences: true, statistics: true, marketing: true },
+      "Cookies aceitos. Estatísticas e marketing continuam inativos hoje.");
+  });
+  $("cookie-reject").addEventListener("click", function(){
+    saveCookieChoice({ preferences: false, statistics: false, marketing: false },
+      "Só cookies essenciais ativos.");
+  });
+  $("cookie-customize").addEventListener("click", function(){
+    var panel = $("cookie-panel");
+    panel.hidden = !panel.hidden;
+    $("cookie-customize").setAttribute("aria-expanded", panel.hidden ? "false" : "true");
+  });
+  $("cookie-save").addEventListener("click", function(){
+    var sw = cookieSwitches();
+    saveCookieChoice({
+      preferences: sw.preferences.checked,
+      statistics: sw.statistics.checked,
+      marketing: sw.marketing.checked
+    }, "Escolhas de cookies salvas.");
+  });
+  $("cookie-close").addEventListener("click", hideCookieBanner);
+  /* Toque no fundo desfocado fecha o aviso — mas só depois que já
+     existe uma escolha salva; no primeiro acesso, é preciso escolher. */
+  $("cookie-banner").addEventListener("click", function(e){
+    if(e.target === $("cookie-banner") && cookieChoice) hideCookieBanner();
+  });
+  function openCookieSettings(){
+    cookieOpener = document.activeElement;
+    if(!$("ajustes").hidden) closeAjustes();
+    showCookieBanner(true);
+  }
+  $("btn-cookies").addEventListener("click", openCookieSettings);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-cookies]"), function(btn){
+    btn.addEventListener("click", openCookieSettings);
+  });
+  updateCookieStatus();
+
+  /* ================= assinatura visual =================
+     Para cada foto geramos 3 recortes centrais (100%, 75% e 55% do
+     quadrado central) para tolerar diferença de distância. Cada recorte
+     vira: grade de luminância 16x16 normalizada, grade de contornos
+     (Sobel) 16x16, histograma de cores 4x4x4 e dHash de 64 bits.      */
+  function loadBitmap(blob){
+    if(window.createImageBitmap){
+      return createImageBitmap(blob).catch(function(){ return loadViaImg(blob); });
+    }
+    return loadViaImg(blob);
+  }
+  function loadViaImg(blob){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function(){ URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("Não consegui ler essa imagem.")); };
+      img.src = url;
+    });
+  }
+  function bmpSize(b){
+    return {
+      w: b.videoWidth || b.naturalWidth || b.width,
+      h: b.videoHeight || b.naturalHeight || b.height
+    };
+  }
+
+  function variantSignature(bitmap, scale){
+    var size = bmpSize(bitmap);
+    var side = Math.min(size.w, size.h) * scale;
+    var sx = (size.w - side) / 2, sy = (size.h - side) / 2;
+
+    var c = document.createElement("canvas"); c.width = 64; c.height = 64;
+    var ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, 64, 64);
+    var px = ctx.getImageData(0, 0, 64, 64).data;
+
+    var gray = new Float32Array(64 * 64);
+    var hist = new Array(64).fill(0);
+    for(var i = 0; i < 64 * 64; i++){
+      var r = px[i*4], g = px[i*4+1], b = px[i*4+2];
+      gray[i] = 0.299*r + 0.587*g + 0.114*b;
+      hist[((r >> 6) << 4) | ((g >> 6) << 2) | (b >> 6)]++;
+    }
+    for(var h = 0; h < 64; h++) hist[h] = Math.round((hist[h] / 4096) * 10000) / 10000;
+
+    // grade de luminância 16x16 (média de blocos 4x4), normalizada
+    var grid = [];
+    for(var gy = 0; gy < 16; gy++) for(var gx = 0; gx < 16; gx++){
+      var sum = 0;
+      for(var y = 0; y < 4; y++) for(var x = 0; x < 4; x++) sum += gray[(gy*4+y)*64 + (gx*4+x)];
+      grid.push(sum / 16);
+    }
+    grid = normalize(grid);
+
+    // contornos: Sobel sobre o cinza, média em blocos 4x4
+    var edge = new Array(256).fill(0);
+    for(var ey = 1; ey < 63; ey++) for(var ex = 1; ex < 63; ex++){
+      var idx = ey*64 + ex;
+      var gxS = -gray[idx-65] - 2*gray[idx-1] - gray[idx+63] + gray[idx-63] + 2*gray[idx+1] + gray[idx+65];
+      var gyS = -gray[idx-65] - 2*gray[idx-64] - gray[idx-63] + gray[idx+63] + 2*gray[idx+64] + gray[idx+65];
+      edge[Math.floor(ey/4)*16 + Math.floor(ex/4)] += Math.sqrt(gxS*gxS + gyS*gyS) / 16;
+    }
+    edge = normalize(edge, true);
+
+    // dHash 9x8
+    var dc = document.createElement("canvas"); dc.width = 9; dc.height = 8;
+    var dctx = dc.getContext("2d", { willReadFrequently: true });
+    dctx.drawImage(bitmap, sx, sy, side, side, 0, 0, 9, 8);
+    var dp = dctx.getImageData(0, 0, 9, 8).data;
+    var hash = "";
+    for(var hy = 0; hy < 8; hy++) for(var hx = 0; hx < 8; hx++){
+      var a = dp[(hy*9+hx)*4], bb = dp[(hy*9+hx+1)*4];
+      hash += (a > bb ? "1" : "0");
+    }
+    return { grid: grid, edge: edge, hist: hist, hash: hash };
+  }
+  function normalize(vec, keepPositive){
+    var mean = 0, i;
+    for(i = 0; i < vec.length; i++) mean += vec[i];
+    mean /= vec.length;
+    var out = new Array(vec.length), norm = 0;
+    for(i = 0; i < vec.length; i++){
+      out[i] = keepPositive ? vec[i] : vec[i] - mean;
+      norm += out[i] * out[i];
+    }
+    norm = Math.sqrt(norm) || 1;
+    for(i = 0; i < vec.length; i++) out[i] = Math.round((out[i] / norm) * 10000) / 10000;
+    return out;
+  }
+  function signatureFromBitmap(bitmap){
+    return [1, 0.75, 0.55].map(function(s){ return variantSignature(bitmap, s); });
+  }
+  function cosine(a, b){
+    var dot = 0;
+    for(var i = 0; i < a.length; i++) dot += a[i] * b[i];
+    return Math.max(0, Math.min(1, dot));
+  }
+  function variantSimilarity(a, b){
+    var gridSim = cosine(a.grid, b.grid);
+    var edgeSim = cosine(a.edge, b.edge);
+    var histSim = 0;
+    for(var i = 0; i < 64; i++) histSim += Math.min(a.hist[i], b.hist[i]);
+    var diff = 0;
+    for(var j = 0; j < 64; j++) if(a.hash[j] !== b.hash[j]) diff++;
+    var hashSim = 1 - diff / 64;
+    return 0.45*gridSim + 0.25*edgeSim + 0.15*histSim + 0.15*hashSim;
+  }
+  function similarity(sigA, sigB){
+    var best = 0;
+    for(var i = 0; i < sigA.length; i++)
+      for(var j = 0; j < sigB.length; j++)
+        best = Math.max(best, variantSimilarity(sigA[i], sigB[j]));
+    return Math.round(best * 1000) / 10; // porcentagem com 1 casa
+  }
+
+  /* Reduz a foto antes de guardar (economiza espaço no aparelho) */
+  function shrinkPhoto(bitmap, fallbackBlob){
+    return new Promise(function(resolve){
+      try{
+        var size = bmpSize(bitmap);
+        var max = 1024;
+        var scale = Math.min(1, max / Math.max(size.w, size.h));
+        var c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(size.w * scale));
+        c.height = Math.max(1, Math.round(size.h * scale));
+        c.getContext("2d").drawImage(bitmap, 0, 0, c.width, c.height);
+        c.toBlob(function(blob){ resolve(blob || fallbackBlob); }, "image/jpeg", 0.86);
+      }catch(e){ resolve(fallbackBlob); }
+    });
+  }
+
+  /* ================= som / player ================= */
+  var player = $("player");
+  function silentWavBlob(){
+    var rate = 8000, n = rate / 4, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    function str(o, s){ for(var i = 0; i < s.length; i++) v.setUint8(o+i, s.charCodeAt(i)); }
+    str(0,"RIFF"); v.setUint32(4, 36+n, true); str(8,"WAVEfmt ");
+    v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+    v.setUint32(24,rate,true); v.setUint32(28,rate,true); v.setUint16(32,1,true); v.setUint16(34,8,true);
+    str(36,"data"); v.setUint32(40,n,true);
+    for(var i = 0; i < n; i++) v.setUint8(44+i, 128);
+    return new Blob([buf], { type: "audio/wav" });
+  }
+  $("btn-sound").addEventListener("click", function(){
+    if(soundReady){ toast("O som já está ativado."); return; }
+    $("btn-sound-label").textContent = "Ativando som…";
+    toast("Ativando o som…");
+    var url = URL.createObjectURL(silentWavBlob());
+    player.src = url;
+    var p = player.play();
+    var finished = false;
+    function done(){
+      if(finished) return;
+      finished = true;
+      soundReady = true;
+      URL.revokeObjectURL(url);
+      $("btn-sound-label").textContent = "Som ativado ✓";
+      $("btn-sound").classList.remove("btn-primary");
+      $("btn-sound").classList.add("btn-soft");
+      $("sound-hint").textContent = "Pronto: quando a foto for reconhecida, o áudio toca sozinho.";
+      $("sound-hint").classList.add("on");
+      announce("Som ativado.");
+      // Se uma imagem já foi reconhecida nesse meio-tempo, não mexe no player.
+      if(currentPlayingId) return;
+      player.pause(); player.removeAttribute("src"); player.load();
+    }
+    if(p && p.then) p.then(done).catch(done); else done();
+    setTimeout(done, 800); // alguns visualizadores nunca respondem ao play()
+  });
+
+  function playBinding(binding, pct, auto){
+    var now = Date.now();
+    if(auto && lastPlayedAt[binding.id] && now - lastPlayedAt[binding.id] < 12000 && currentPlayingId === binding.id){
+      return; // já tocou agora há pouco; não repete em loop
+    }
+    lastPlayedAt[binding.id] = now;
+    currentPlayingId = binding.id;
+    if(currentPage !== "escanear") showPage("escanear");
+    player.src = trackUrl(URL.createObjectURL(binding.audioBlob));
+    $("now").classList.add("show");
+    $("now-img").src = trackUrl(URL.createObjectURL(binding.imageBlob));
+    $("now-img").alt = "Foto de " + binding.name;
+    $("now-name").textContent = binding.name;
+    $("now-detail").textContent = pct != null
+      ? "Semelhança de " + pct.toFixed(0) + "% com a foto cadastrada."
+      : "Tocando a partir da sua lista de salvos.";
+    var p = player.play();
+    if(p && p.catch) p.catch(function(){
+      $("now-detail").textContent = "Toque em “Ativar som” ou no play para ouvir.";
+    });
+    announce("Tocando: " + binding.name);
+    $("now").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  player.addEventListener("playing", function(){ $("now").classList.add("playing"); });
+  player.addEventListener("pause", function(){ $("now").classList.remove("playing"); });
+  player.addEventListener("ended", function(){ $("now").classList.remove("playing"); });
+  $("btn-stop-audio").addEventListener("click", function(){ player.pause(); player.currentTime = 0; });
+  $("btn-replay").addEventListener("click", function(){
+    var b = bindings.filter(function(x){ return x.id === currentPlayingId; })[0];
+    if(b) playBinding(b, lastSimilarity[b.id], false);
+  });
+
+  /* ================= cadastro ================= */
+  function markStep(id, done){
+    var step = $(id);
+    step.classList.toggle("done", !!done);
+    step.querySelector(".n").textContent = done ? "✓" : id === "step-name" ? "1" : id === "step-photo" ? "2" : "3";
+  }
+  $("bind-name").addEventListener("input", function(){
+    markStep("step-name", !!$("bind-name").value.trim());
+  });
+  /* O botão de salvar só libera com a caixinha de autorização marcada. */
+  function updateSaveButton(){
+    var ok = $("consent").checked;
+    $("btn-save").disabled = !ok;
+    var hint = $("save-hint");
+    hint.textContent = ok
+      ? "Autorização confirmada. Pode salvar."
+      : "Marque a caixinha de autorização acima para continuar.";
+    hint.classList.toggle("ready", ok);
+  }
+  $("consent").addEventListener("change", function(){
+    if($("consent").checked){ $("consent-box").classList.remove("missing"); clearFormMsg(); }
+    updateSaveButton();
+  });
+  updateSaveButton();
+  function setPendingPhoto(file){
+    if(!file) return;
+    if(file.type && file.type.indexOf("image/") !== 0){ formError("Isso não parece uma imagem. Escolha uma foto."); return; }
+    if(pendingPhoto) URL.revokeObjectURL(pendingPhoto.url);
+    pendingPhoto = { blob: file, name: file.name || "foto da câmera", url: URL.createObjectURL(file) };
+    $("photo-preview-img").src = pendingPhoto.url;
+    $("photo-name").textContent = pendingPhoto.name;
+    $("photo-preview").classList.add("show");
+    markStep("step-photo", true);
+    clearFormMsg();
+  }
+  function setPendingAudio(blob, name){
+    if(pendingAudio) URL.revokeObjectURL(pendingAudio.url);
+    pendingAudio = { blob: blob, name: name, url: URL.createObjectURL(blob) };
+    $("audio-name").textContent = name;
+    $("audio-preview-el").src = pendingAudio.url;
+    $("audio-preview").classList.add("show");
+    markStep("step-audio", true);
+    clearFormMsg();
+  }
+  $("photo-camera").addEventListener("change", function(e){ setPendingPhoto(e.target.files[0]); e.target.value = ""; });
+  $("photo-file").addEventListener("change", function(e){ setPendingPhoto(e.target.files[0]); e.target.value = ""; });
+  $("audio-file").addEventListener("change", function(e){
+    var f = e.target.files[0]; e.target.value = "";
+    if(!f) return;
+    if(f.size > 30 * 1024 * 1024){ formError("Esse áudio é muito grande (mais de 30 MB). Envie um arquivo menor."); return; }
+    setPendingAudio(f, f.name);
+  });
+
+  /* gravar pelo microfone */
+  var recorder = null, recChunks = [], recStream = null, recTimer = null, recStart = 0;
+  $("btn-record").addEventListener("click", function(){
+    if(recorder && recorder.state === "recording"){ recorder.stop(); return; }
+    if(window.isSecureContext === false || location.protocol === "content:" ||
+       !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+      toast("Microfone bloqueado neste arquivo. Envie um arquivo de áudio.");
+      formError("Gravar pelo microfone só funciona com o site publicado em HTTPS. Aqui, use “Enviar áudio”.");
+      return;
+    }
+    $("record-label").textContent = "Pedindo microfone…";
+    toast("Pedindo permissão do microfone…");
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+      recStream = stream; recChunks = [];
+      var mime = ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"].filter(function(m){
+        return window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m);
+      })[0];
+      recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      recorder.ondataavailable = function(e){ if(e.data.size) recChunks.push(e.data); };
+      recorder.onstop = function(){
+        clearInterval(recTimer);
+        recStream.getTracks().forEach(function(t){ t.stop(); });
+        document.body.classList.remove("recording");
+        $("record-label").textContent = "Gravar agora";
+        $("record-time").textContent = "";
+        var blob = new Blob(recChunks, { type: recorder.mimeType || "audio/webm" });
+        if(blob.size) setPendingAudio(blob, "Áudio gravado agora");
+      };
+      recorder.start();
+      recStart = Date.now();
+      document.body.classList.add("recording");
+      $("record-label").textContent = "Parar gravação";
+      recTimer = setInterval(function(){
+        var s = Math.floor((Date.now() - recStart) / 1000);
+        $("record-time").textContent = Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
+      }, 250);
+    }).catch(function(){
+      $("record-label").textContent = "Gravar agora";
+      formError("Não consegui usar o microfone. Verifique a permissão ou envie um arquivo de áudio.");
+    });
+  });
+
+  function formError(msg){
+    var el = $("form-error"); el.textContent = msg; el.classList.add("show");
+    $("form-success").classList.remove("show");
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  function clearFormMsg(){ $("form-error").classList.remove("show"); }
+
+  $("form-bind").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = $("bind-name").value.trim();
+    if(!name){ formError("Falta o passo 1: dê um nome, tipo “Tatuagem do braço”."); $("bind-name").focus(); return; }
+    if(!pendingPhoto){ formError("Falta o passo 2: tire uma foto ou escolha da galeria."); return; }
+    if(!pendingAudio){ formError("Falta o passo 3: envie um áudio ou grave pelo microfone."); return; }
+    if(!$("consent").checked){
+      $("consent-box").classList.add("missing");
+      formError("Falta confirmar: marque a caixa dizendo que você tem autorização para usar esta foto e este áudio.");
+      $("consent").focus();
+      return;
+    }
+
+    var btn = $("btn-save");
+    btn.disabled = true; btn.textContent = "Salvando…";
+    var photoBlob = pendingPhoto.blob, audioBlob = pendingAudio.blob, audioName = pendingAudio.name;
+
+    loadBitmap(photoBlob).then(function(bitmap){
+      var signature = signatureFromBitmap(bitmap);
+      return shrinkPhoto(bitmap, photoBlob).then(function(storedPhoto){
+        var rec = {
+          id: "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+          name: name,
+          createdAt: Date.now(),
+          imageBlob: storedPhoto,
+          audioBlob: audioBlob,
+          audioName: audioName,
+          signature: signature
+        };
+        return dbPut(rec).then(function(){ return rec; });
+      });
+    }).then(function(rec){
+      bindings.unshift(rec);
+      renderLibrary();
+      // limpa o formulário
+      $("bind-name").value = "";
+      if(pendingPhoto) URL.revokeObjectURL(pendingPhoto.url);
+      if(pendingAudio) URL.revokeObjectURL(pendingAudio.url);
+      pendingPhoto = null; pendingAudio = null;
+      $("photo-preview").classList.remove("show");
+      $("audio-preview").classList.remove("show");
+      $("audio-preview-el").removeAttribute("src");
+      markStep("step-name", false); markStep("step-photo", false); markStep("step-audio", false);
+      $("consent").checked = false;
+      $("consent-box").classList.remove("missing");
+      clearFormMsg();
+      var msg = storagePersistent
+        ? "“" + rec.name + "” salvo! Agora escaneie a foto para ouvir."
+        : "“" + rec.name + "” salvo só por agora. Abra no Chrome para guardar de vez.";
+      toast(msg);
+      announce(msg);
+      setScanStatus("Pronto para escanear", "Ative o som e aponte a câmera para “" + rec.name + "”, ou envie uma foto dela.");
+      pageTouched = true;
+      showPage("escanear");
+    }).catch(function(err){
+      formError("Não consegui salvar: " + (err && err.message ? err.message : "erro inesperado") + ". Tente outra foto.");
+    }).then(function(){
+      btn.textContent = "Salvar foto + áudio";
+      updateSaveButton();
+    });
+  });
+
+  /* ================= lista de salvos ================= */
+  function fmtDate(ts){
+    try{ return new Date(ts).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }); }
+    catch(e){ return ""; }
+  }
+  function makeDeleteButton(b){
+    var del = document.createElement("button");
+    del.type = "button"; del.className = "btn btn-danger btn-sm"; del.textContent = "Excluir";
+    del.setAttribute("aria-label", "Excluir " + b.name);
+    var armed = false, armTimer = null;
+    del.addEventListener("click", function(){
+      if(!armed){
+        armed = true; del.classList.add("armed"); del.textContent = "Confirmar?";
+        armTimer = setTimeout(function(){ armed = false; del.classList.remove("armed"); del.textContent = "Excluir"; }, 4000);
+        return;
+      }
+      clearTimeout(armTimer);
+      dbDel(b.id).then(function(){
+        bindings = bindings.filter(function(x){ return x.id !== b.id; });
+        delete lastSimilarity[b.id];
+        renderLibrary();
+        toast("“" + b.name + "” excluído.");
+        announce("Vínculo " + b.name + " excluído.");
+      });
+    });
+    return del;
+  }
+  function renderAjustesLibrary(){
+    var box = $("ajustes-lib");
+    box.innerHTML = "";
+    if(!bindings.length){
+      box.innerHTML = '<p class="ajustes-empty">Nenhuma foto vinculada ainda.</p>';
+      return;
+    }
+    var list = document.createElement("ul");
+    list.className = "ajustes-lib";
+    bindings.forEach(function(b){
+      var item = document.createElement("li");
+      var name = document.createElement("span");
+      name.className = "aname"; name.textContent = b.name;
+      item.appendChild(name);
+      item.appendChild(makeDeleteButton(b));
+      list.appendChild(item);
+    });
+    box.appendChild(list);
+  }
+  function renderLibrary(){
+    var lib = $("lib");
+    lib.innerHTML = "";
+    renderAjustesLibrary();
+    $("lib-count").textContent = bindings.length ? "(" + bindings.length + ")" : "";
+    $("scan-empty").hidden = bindings.length > 0;
+    $("scan-main").hidden = bindings.length === 0;
+    if(!bindings.length){
+      lib.innerHTML = '<div class="saved-empty">Nenhuma foto vinculada ainda.<br/>Cadastre a primeira nos passos acima.</div>';
+      return;
+    }
+    var list = document.createElement("ul");
+    list.className = "saved-list";
+    bindings.forEach(function(b){
+      var item = document.createElement("li");
+      item.className = "saved-item";
+      var img = document.createElement("img");
+      img.alt = "Foto de " + b.name;
+      img.src = trackUrl(URL.createObjectURL(b.imageBlob));
+      var info = document.createElement("div"); info.className = "saved-info";
+      var h = document.createElement("h3"); h.textContent = b.name;
+      var meta = document.createElement("p");
+      meta.textContent = fmtDate(b.createdAt) + (lastSimilarity[b.id] != null
+        ? " · última leitura " + lastSimilarity[b.id].toFixed(0) + "%" : "");
+      info.appendChild(h); info.appendChild(meta);
+      var actions = document.createElement("div"); actions.className = "saved-actions";
+      var play = document.createElement("button");
+      play.type = "button"; play.className = "btn btn-primary btn-sm"; play.textContent = "Ouvir";
+      play.addEventListener("click", function(){
+        soundReady = true; // toque direto do usuário também destrava o som
+        playBinding(b, lastSimilarity[b.id], false);
+      });
+      var del = makeDeleteButton(b);
+      actions.appendChild(play); actions.appendChild(del);
+      item.appendChild(img); item.appendChild(info); item.appendChild(actions);
+      list.appendChild(item);
+    });
+    lib.appendChild(list);
+  }
+
+  var wipeArmed = false, wipeTimer = null;
+  $("btn-wipe").addEventListener("click", function(){
+    var btn = $("btn-wipe");
+    if(!wipeArmed){
+      wipeArmed = true; btn.classList.add("armed");
+      btn.textContent = "Tem certeza? Toque de novo para apagar tudo";
+      wipeTimer = setTimeout(function(){
+        wipeArmed = false; btn.classList.remove("armed");
+        btn.textContent = "Apagar todos os dados locais";
+      }, 5000);
+      return;
+    }
+    clearTimeout(wipeTimer);
+    dbClear().then(function(){
+      bindings = []; lastSimilarity = {}; lastPlayedAt = {}; currentPlayingId = null;
+      player.pause(); player.removeAttribute("src"); player.load();
+      $("now").classList.remove("show");
+      renderLibrary(); renderRank([]);
+      setScanStatus("Tudo apagado", "Cadastre uma foto com áudio para começar de novo.");
+      wipeArmed = false; btn.classList.remove("armed");
+      btn.textContent = "Apagar todos os dados locais";
+      closeAjustes();
+      pageTouched = true;
+      showPage("cadastrar");
+      /* O registro de aceite foi apagado junto: pede de novo,
+         como numa primeira visita. */
+      $("gate-privacy-check").checked = false;
+      $("gate-terms-check").checked = false;
+      cookieChoice = null;
+      updateCookieStatus();
+      hideCookieBanner();
+      showGate();
+      toast("Tudo apagado deste aparelho.");
+      announce("Todos os dados locais foram apagados.");
+    });
+  });
+
+  /* ================= escaneador ================= */
+  function threshold(){ return parseInt($("threshold").value, 10); }
+  $("threshold").addEventListener("input", function(){
+    $("threshold-out").textContent = threshold() + "%";
+  });
+
+  function setScanStatus(headline, detail, pct){
+    $("scan-headline").textContent = headline;
+    $("scan-detail").textContent = detail;
+    if(pct == null){ $("sim-bar").style.width = "0%"; $("sim-pct").textContent = "—"; }
+    else {
+      $("sim-bar").style.width = Math.min(100, pct) + "%";
+      $("sim-pct").textContent = pct.toFixed(0) + "%";
+    }
+  }
+  function renderRank(results){
+    var ul = $("rank");
+    ul.innerHTML = "";
+    ul.hidden = results.length < 2; // com 1 vínculo só, a lista é poluição
+    if(ul.hidden) return;
+    results.forEach(function(r, i){
+      var li = document.createElement("li");
+      if(i === 0) li.className = "best";
+      var img = document.createElement("img");
+      img.alt = ""; img.src = trackUrl(URL.createObjectURL(r.binding.imageBlob));
+      var name = document.createElement("span"); name.className = "rname"; name.textContent = r.binding.name;
+      var pct = document.createElement("span"); pct.className = "rpct"; pct.textContent = r.pct.toFixed(0) + "%";
+      li.appendChild(img); li.appendChild(name); li.appendChild(pct);
+      ul.appendChild(li);
+    });
+  }
+
+  /* Compara uma assinatura nova com todos os vínculos. */
+  function evaluate(signature, opts){
+    opts = opts || {};
+    if(!bindings.length){
+      setScanStatus("Nada cadastrado ainda", "Cadastre uma foto com áudio na página 1 e volte aqui.");
+      return null;
+    }
+    var results = bindings.map(function(b){
+      var pct = similarity(signature, b.signature);
+      lastSimilarity[b.id] = pct;
+      return { binding: b, pct: pct };
+    }).sort(function(a, b){ return b.pct - a.pct; });
+    renderRank(results);
+    var best = results[0], lim = threshold();
+
+    if(best.pct >= lim){
+      setScanStatus("Reconhecido: " + best.binding.name,
+        soundReady
+          ? "Semelhança de " + best.pct.toFixed(0) + "% — tocando o áudio."
+          : "Semelhança de " + best.pct.toFixed(0) + "%. Toque em “Ativar som” para tocar sozinho da próxima vez, ou aperte o play abaixo.",
+        best.pct);
+      if(!opts.deferPlay) playBinding(best.binding, best.pct, true);
+    } else if(best.pct >= Math.max(45, lim - 18)){
+      setScanStatus("Quase lá…",
+        "Parece “" + best.binding.name + "” (" + best.pct.toFixed(0) + "%, precisa de " + lim + "%). Aproxime, melhore a luz e deixe a tatuagem ocupar a moldura.",
+        best.pct);
+    } else {
+      setScanStatus("Não reconheci essa imagem",
+        "Semelhança de " + best.pct.toFixed(0) + "% com “" + best.binding.name + "”. Tente a mesma distância e luz boa, com a imagem grande no quadro.",
+        best.pct);
+    }
+    return best;
+  }
+
+  function scanBlob(blob, showShot){
+    if(showShot){
+      stopCamera();
+      var vf = $("viewfinder");
+      vf.classList.remove("live"); vf.classList.add("shot");
+      $("scan-shot").src = trackUrl(URL.createObjectURL(blob));
+    }
+    setScanStatus("Lendo a imagem…", "Comparando com as fotos cadastradas.");
+    return loadBitmap(blob).then(function(bitmap){
+      var sig = signatureFromBitmap(bitmap);
+      return evaluate(sig);
+    }).catch(function(){
+      setScanStatus("Não consegui ler essa foto", "Tente outra imagem, de preferência JPG ou PNG da câmera/galeria.");
+    });
+  }
+  $("scan-camera").addEventListener("change", function(e){
+    if(e.target.files[0]) scanBlob(e.target.files[0], true);
+    e.target.value = "";
+  });
+  $("scan-file").addEventListener("change", function(e){
+    if(e.target.files[0]) scanBlob(e.target.files[0], true);
+    e.target.value = "";
+  });
+
+  /* câmera ao vivo */
+  var camStream = null, scanTimer = null, hitStreak = { id: null, count: 0 };
+  var video = $("scan-video");
+
+  function stopCamera(){
+    if(scanTimer){ clearInterval(scanTimer); scanTimer = null; }
+    if(camStream){ camStream.getTracks().forEach(function(t){ t.stop(); }); camStream = null; }
+    if(video) video.srcObject = null;
+    var vf = $("viewfinder");
+    if(vf) vf.classList.remove("live");
+    var open = $("btn-camera"), stop = $("btn-camera-stop");
+    if(open) open.hidden = false;
+    if(stop) stop.hidden = true;
+    hitStreak = { id: null, count: 0 };
+  }
+  $("btn-camera-stop").addEventListener("click", function(){
+    stopCamera();
+    setScanStatus("Câmera parada", "Abra a câmera de novo ou envie uma foto para ler.");
+  });
+
+  /* A câmera ao vivo (getUserMedia) exige contexto seguro: site em HTTPS
+     ou localhost. Aberto como arquivo local no celular (content:// ou
+     file://, do jeito que o Chrome abre o download), o navegador nem
+     expõe navigator.mediaDevices — o toque parecia não fazer nada.
+     Nesse caso o botão principal vira o caminho que funciona aqui:
+     abrir a câmera do aparelho para tirar a foto e reconhecer ela. */
+  var cameraFallback = false;
+  function liveCameraBlocked(){
+    if(window.isSecureContext === false) return true;
+    if(location.protocol === "content:") return true;
+    return !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia;
+  }
+  var HTTPS_HINT = "A câmera ao vivo só funciona com o site publicado em HTTPS. Aqui, o botão acima tira a foto e reconhece igual.";
+  function enableCameraFallback(hint){
+    cameraFallback = true;
+    var btn = $("btn-camera");
+    btn.disabled = false;
+    btn.textContent = "Tirar foto para escanear";
+    /* O aviso de HTTPS só aparece quando o bloqueio é o contexto
+       (arquivo local). Permissão negada e afins ganham o texto do
+       próprio erro, sem falar de HTTPS à toa. */
+    $("cam-hint").textContent = hint || HTTPS_HINT;
+    $("cam-hint").hidden = false;
+  }
+  function openCapturePhoto(){
+    toast("Abrindo a câmera para tirar a foto…");
+    setScanStatus("Tirando foto para escanear",
+      "Fotografe a imagem cadastrada, ocupando boa parte da foto. Assim que confirmar, eu leio e toco o áudio.");
+    try{ $("scan-camera").click(); }
+    catch(err){
+      toast("Não consegui abrir a câmera aqui. Abra esta página no Chrome.");
+      setScanStatus("Câmera bloqueada aqui",
+        "Abra esta página no Chrome, ou use “Enviar foto” aqui embaixo com uma foto da galeria.");
+    }
+  }
+  if(liveCameraBlocked()) enableCameraFallback();
+
+  $("btn-camera").addEventListener("click", function(){
+    /* Todo toque responde na hora: ou abre a câmera, ou explica e
+       abre o caminho alternativo. Nunca fica mudo. */
+    if(cameraFallback){ openCapturePhoto(); return; }
+    if(liveCameraBlocked()){
+      enableCameraFallback();
+      toast("Abrindo a câmera para tirar a foto…");
+      openCapturePhoto();
+      return;
+    }
+    var btn = $("btn-camera");
+    btn.disabled = true;
+    btn.textContent = "Abrindo câmera…";
+    setScanStatus("Abrindo a câmera…", "Se o navegador pedir permissão, toque em Permitir.");
+    toast("Abrindo a câmera… se o navegador pedir, toque em Permitir.");
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 1280 } },
+      audio: false
+    }).then(function(stream){
+      camStream = stream;
+      video.srcObject = stream;
+      return video.play();
+    }).then(function(){
+      var vf = $("viewfinder");
+      vf.classList.remove("shot"); vf.classList.add("live");
+      btn.disabled = false;
+      btn.textContent = "Abrir câmera e escanear";
+      btn.hidden = true;
+      $("btn-camera-stop").hidden = false;
+      setScanStatus("Escaneando…", "Aponte para a tatuagem, dentro da moldura, e segure firme.");
+      announce("Câmera aberta. Escaneando.");
+      scanTimer = setInterval(scanFrame, 750);
+    }).catch(function(err){
+      /* Qualquer erro vira explicação simples + botão de tirar foto,
+         que é o caminho que sempre funciona. */
+      var name = err && err.name;
+      var headline, detail;
+      if(name === "NotAllowedError"){
+        headline = "Permissão de câmera negada";
+        detail = "O navegador não deixou usar a câmera ao vivo. Sem problema: toque no botão de novo para tirar uma foto, que o reconhecimento funciona igual.";
+      } else if(name === "SecurityError"){
+        headline = "Câmera ao vivo bloqueada aqui";
+        detail = "Ela só funciona com o site publicado em HTTPS. Toque no botão de novo para tirar uma foto, que o reconhecimento funciona igual.";
+      } else if(name === "NotFoundError" || name === "OverconstrainedError"){
+        headline = "Nenhuma câmera encontrada";
+        detail = "Não achei uma câmera para abrir ao vivo. Toque no botão de novo para tirar uma foto, ou envie uma da galeria.";
+      } else if(name === "NotReadableError" || name === "AbortError"){
+        headline = "A câmera está ocupada";
+        detail = "Outro aplicativo pode estar usando a câmera. Feche ele e tente de novo — ou toque no botão para tirar uma foto.";
+      } else {
+        headline = "Não consegui abrir a câmera ao vivo";
+        detail = "Sem problema: toque no botão de novo para tirar uma foto, que o reconhecimento funciona igual.";
+      }
+      enableCameraFallback(name === "SecurityError" ? HTTPS_HINT
+        : "Toque no botão acima para tirar a foto — o reconhecimento funciona igual.");
+      setScanStatus(headline, detail);
+      toast(headline + ". O botão virou “Tirar foto para escanear”.");
+      announce(headline + ". Use o botão Tirar foto para escanear.");
+    });
+  });
+
+  function scanFrame(){
+    if(!camStream || video.readyState < 2 || !video.videoWidth) return;
+    var sig = signatureFromBitmap(video); // vídeo serve como fonte de desenho
+    var best = evaluate(sig, { deferPlay: true });
+    if(!best) return;
+    if(best.pct >= threshold()){
+      // exige 2 leituras seguidas (ou 1 leitura muito forte) para não tocar por engano
+      if(hitStreak.id === best.binding.id) hitStreak.count++;
+      else hitStreak = { id: best.binding.id, count: 1 };
+      if(hitStreak.count >= 2 || best.pct >= Math.max(88, threshold() + 14)){
+        playBinding(best.binding, best.pct, true);
+        hitStreak = { id: null, count: 0 };
+      } else {
+        setScanStatus("Parece ser “" + best.binding.name + "”…",
+          "Semelhança de " + best.pct.toFixed(0) + "%. Segure firme só mais um instante para confirmar.", best.pct);
+      }
+    } else {
+      hitStreak = { id: null, count: 0 };
+    }
+  }
+  window.addEventListener("pagehide", stopCamera);
+
+  /* ================= início ================= */
+  checkAcceptance();
+  renderLibrary();
+  dbAll().then(function(rows){
+    bindings = (rows || []).sort(function(a, b){ return b.createdAt - a.createdAt; });
+    renderLibrary();
+    if(bindings.length){
+      setScanStatus("Pronto para escanear",
+        "Você tem " + bindings.length + (bindings.length === 1 ? " foto salva" : " fotos salvas") +
+        ". Ative o som e aponte a câmera para a imagem.");
+      // Quem já tem vínculo salvo provavelmente veio ouvir: abre no Escanear.
+      if(!pageTouched) showPage("escanear");
+    }
+  }).catch(function(){
+    storagePersistent = false;
+  }).then(function(){
+    if(!storagePersistent){
+      $("lib-note").textContent = "Salvo só por agora. Abra no Chrome para guardar de vez.";
+    }
+  });
+
+  /* exposto só para conferência automática do reconhecimento */
+  window.__fotoAudio = { similarity: similarity, signatureFromBitmap: signatureFromBitmap, loadBitmap: loadBitmap, showPage: showPage,
+    liveCameraBlocked: liveCameraBlocked, cameraFallback: function(){ return cameraFallback; },
+    gatePending: function(){ return gatePending; },
+    legalVersions: { privacy: PRIVACY_VERSION, terms: TERMS_VERSION, cookies: COOKIE_VERSION },
+    savedAcceptance: dbGetAccept, savedCookies: dbGetCookies,
+    cookieChoice: function(){ return cookieChoice; } };
+})();
+</script>
+</body>
+</html>
